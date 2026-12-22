@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>우리 반 운동회</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+main{word-break:keep-all}body{font:20px/1.4 Txt,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:#7fd0f5;color:#14233f;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
+main{height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;text-align:center}
+h1{font:400 42px/1.05 Title,sans-serif;margin:0;color:#fff;-webkit-text-stroke:8px #14233f;paint-order:stroke fill}
+form{display:grid;gap:12px;width:min(360px,100%)}
+input{font:inherit;font-size:28px;text-align:center;padding:12px;border:4px solid #14233f;border-radius:16px;background:#fff;color:#14233f;width:100%;user-select:text;-webkit-user-select:text}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
+button:focus-visible,input:focus-visible{outline:4px solid #fff;outline-offset:2px}
+#go{font:400 28px Title,sans-serif;padding:16px;border-radius:16px;background:#ef4a3a;color:#fff;box-shadow:0 7px 0 #a92a1d}
+#err{min-height:28px;color:#a31708}
+#bar{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:10px 16px;background:#14233f;color:#fff;font-size:18px}
+#msg{font-size:36px;line-height:1.15;min-height:80px;display:grid;place-items:center;text-wrap:balance}
+#sub{font-size:20px}
+#big{--b:#ef4a3a;--d:#a92a1d;width:min(76vw,50dvh);aspect-ratio:1;border-radius:50%;background:var(--b);color:#fff;font:400 min(10vw,46px)/1.15 Title,sans-serif;word-break:keep-all;padding:0 .6em;box-shadow:0 22px 0 var(--d),0 26px 0 10px #14233f;margin-bottom:34px}
+#big.on{transform:translateY(17px);box-shadow:0 5px 0 var(--d),0 9px 0 10px #14233f}
+#pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:760px;flex:1;max-height:62dvh}
+#pick button{border-radius:22px;font:400 36px Title,sans-serif;color:#fff;border:0;box-shadow:inset 0 -12px 0 #0003}
+#pick button[aria-pressed=true]{outline:9px solid #14233f;outline-offset:-1px;box-shadow:inset 0 0 0 7px #fff}
+#pick button:nth-child(3){color:#14233f}
+#pick.lock{opacity:.45;pointer-events:none}
+</style></head><body>
+<div id="bar" hidden><span id="who"></span><span id="net">연결됨</span></div>
+<main id="join"><h1>우리 반 운동회</h1>
+<form id="f" autocomplete="off"><input id="code" inputmode="numeric" maxlength="4" placeholder="방 번호 4자리" aria-label="방 번호">
+<input id="name" maxlength="8" placeholder="이름이나 별명" aria-label="이름이나 별명"><button id="go">들어가기</button></form><div id="err" role="alert"></div></main>
+<main id="game" hidden><canvas id="me" width="360" height="360" style="width:170px;height:170px;margin-bottom:-14px"></canvas>
+<div id="msg"></div><button id="big" hidden></button><div id="pick" hidden></div><div id="sub"></div></main>
+<script src="three.js"></script><script src="chars.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i);
+const store = { get() { try { return JSON.parse(sessionStorage.undong || 'null'); } catch { return null; } }, set(v) { try { v ? sessionStorage.undong = JSON.stringify(v) : sessionStorage.removeItem('undong'); } catch {} } };
+let me = null, es = null, all = {}, mine = {};
+const inp = { taps: 0, hold: 0, pick: 0 };
+let leaving = false; addEventListener('pagehide', () => leaving = true); addEventListener('pageshow', () => leaving = false);
+let seq = Date.now(), busy = false, dirty = false, last = 0;
+
+async function post(url, data) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || '연결이 안 돼요.'), { status: r.status });
+  return j;
+}
+// 항상 "지금 상태"만 보내므로 한 번 놓쳐도 다음 전송에서 맞춰짐
+async function send(now) {
+  dirty = true;
+  if (busy || !me) return;
+  busy = true;
+  while (dirty && me) {
+    const wait = now ? 0 : 120 - (Date.now() - last);
+    if (wait > 0) await new Promise(r => setTimeout(r, wait));
+    dirty = false; now = false; last = Date.now();
+    try { await post('api/play/input', { code: me.code, id: me.id, key: me.key, seq: ++seq, ...inp }); }
+    catch (e) { if (e.status === 410 || e.status === 404) { out('다시 들어와 주세요.'); break; } dirty = true; await new Promise(r => setTimeout(r, 400)); }
+  }
+  busy = false;
+}
+function out(text) { if (es) es.close(); es = null; me = null; store.set(null); $('game').hidden = $('bar').hidden = true; $('join').hidden = false; $('err').textContent = text || ''; }
+function enter(p) {
+  me = p; store.set(p);
+  $('join').hidden = true; $('game').hidden = $('bar').hidden = false;
+  $('who').textContent = p.name; pics = null;
+  face();
+  es = new EventSource(`api/play/stream?code=${p.code}&id=${p.id}&key=${p.key}`);
+  es.onopen = () => { $('net').textContent = '연결됨'; send(); };
+  es.onerror = () => { $('net').textContent = '다시 연결 중'; if (es && es.readyState === 2 && !leaving) { es = null; setTimeout(async () => { if (!me) return; try { await post('api/play/input', { code: me.code, id: me.id, key: me.key, seq: 0 }); enter(me); } catch (x) { if (x.status) out('방이 끝났어요. 다시 들어와 주세요.'); else setTimeout(() => me && enter(me), 1500); } }, 1000); } };
+  es.onmessage = e => {
+    const d = JSON.parse(e.data);
+    if (d.kick) return out('선생님이 내보냈어요. 이름을 바꿔서 다시 들어오세요.');
+    if (d.all) { if (d.all.scr !== all.scr || d.all.no !== all.no) { inp.hold = 0; inp.pick = 0; $('big').classList.remove('on'); } all = d.all; }
+    if (d.me) { if (d.me.buzz && d.me.buzz !== mine.buzz && navigator.vibrate) navigator.vibrate(150); mine = d.me; }
+    show();
+  };
+}
+// 내 캐릭터를 전자칠판과 똑같은 모습으로 표정별 한 장씩만 그려 둠
+let pics = null;
+function portraits() {
+  const k = document.createElement('canvas'), out = {}; k.width = k.height = 360;
+  try {
+    const gl = new THREE.WebGLRenderer({ canvas: k, alpha: true, antialias: true, preserveDrawingBuffer: true }), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, .1, 30);
+    const li = Chars.lights(sc); li.position.set(-3, 5, 7); cam.position.set(0, 1.9, 6.3); cam.lookAt(0, 1.3, 0);
+    const ch = Chars.make(me.kind, me.color); sc.add(ch.g); ch.g.rotation.y = .25;
+    for (const team of [-1, 0, 1]) { ch.setColor(team < 0 ? ch.base : ZONES[team].bg); for (const m of ['ok', 'happy', 'sad']) { ch.pose({ [m]: 1, arms: m === 'ok' ? 0 : 2 }); gl.render(sc, cam); const o = document.createElement('canvas'); o.width = o.height = 360; o.getContext('2d').drawImage(k, 0, 0); out[team + m] = o; } }
+    gl.dispose(); gl.forceContextLoss();
+  } catch {}
+  return out;
+}
+function face() { pics ||= portraits(); const x = $('me').getContext('2d'), p = pics[(mine.team ?? -1) + (mine.sad ? 'sad' : mine.happy ? 'happy' : 'ok')]; x.clearRect(0, 0, 360, 360); if (p) x.drawImage(p, 0, 0); }
+const paintBig = (b, d) => { $('big').style.setProperty('--b', b); $('big').style.setProperty('--d', d); };
+function show() {
+  const s = all.scr, big = $('big');
+  $('msg').textContent = mine.msg || all.msg || '전자칠판을 봐 주세요';
+  $('sub').textContent = all.sub || '';
+  big.hidden = !(s === 'tap' || s === 'hold') || !!mine.done;
+  $('pick').hidden = s !== 'pick';
+  $('me').style.display = s === 'pick' ? 'none' : '';
+  if (s === 'tap') { big.textContent = '당겨!'; paintBig(mine.team === 1 ? '#2b82e6' : '#ef4a3a', mine.team === 1 ? '#175aab' : '#a92a1d'); }
+  if (s === 'hold') { big.textContent = '꾹 눌러 걷기'; paintBig('#2fae57', '#1c7d3a'); }
+  $('pick').classList.toggle('lock', !!all.lock);
+  [...$('pick').children].forEach((b, i) => b.setAttribute('aria-pressed', inp.pick === i + 1));
+  document.body.style.background = mine.team === 1 ? '#bfe0ff' : mine.team === 0 ? '#ffd0c4' : '#7fd0f5';
+  face();
+}
+$('pick').innerHTML = ZONES.map(z => `<button type="button" style="background:${z.bg}">${z.name}</button>`).join('');
+[...$('pick').children].forEach((b, i) => b.addEventListener('pointerdown', () => { if (!all.lock) { inp.pick = i + 1; show(); send(true); } }));
+const big = $('big');
+const down = e => { e.preventDefault(); big.classList.add('on'); if (all.scr === 'tap') { inp.taps++; send(); } else if (!inp.hold) { inp.hold = 1; send(true); } };
+const up = () => { big.classList.remove('on'); if (inp.hold) { inp.hold = 0; send(true); } };
+big.addEventListener('pointerdown', down);
+for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, up);
+addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && !big.hidden && me) down(e); });
+addEventListener('keyup', e => { if (e.code === 'Space') up(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) up(); });
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+const m = location.hash.match(/\d{4}/); if (m) $('code').value = m[0];
+$('f').addEventListener('submit', async e => {
+  e.preventDefault(); $('err').textContent = ''; $('go').disabled = true;
+  const code = $('code').value.trim();
+  try { mine = {}; all = {}; const p = await post('api/join', { code, name: $('name').value }); enter({ ...p, code }); }
+  catch (x) { $('err').textContent = x.status ? x.message : '연결이 안 돼요. 와이파이를 확인해 주세요.'; }
+  $('go').disabled = false;
+});
+const old = store.get(); if (old && (!m || m[0] === old.code)) enter(old);
+}
+</script></body></html>

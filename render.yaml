@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: uriban-undonghoe
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /api/info
