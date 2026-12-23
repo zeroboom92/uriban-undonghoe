@@ -8,6 +8,7 @@
 html,body{height:100%;margin:0}
 body{--t:#14233f;--bg:#7fd0f5;font:20px/1.35 Txt,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:var(--bg);color:#14233f;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden;word-break:keep-all}
 body[data-team="0"]{--t:#f2453d;--bg:#ffc9bd}body[data-team="1"]{--t:#2b7fe8;--bg:#b9dcff}
+body.zom{--t:#3f8f2a;--bg:#cdeeb0}body.near{animation:near .5s infinite alternate}@keyframes near{to{background:#ff8f7a}}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
 button:focus-visible,input:focus-visible{outline:4px solid #ffcf2e;outline-offset:2px}
 #join{height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:18px;text-align:center}
@@ -68,7 +69,7 @@ input{font:inherit;font-size:28px;text-align:center;padding:12px;border:4px soli
  #stick,.solo #stick{height:auto;width:min(92%,62vh,340px)}#act{height:auto;width:min(74%,46vh,240px)}#big{height:min(92%,48vw)}
  #prev{left:0}#next{right:0}
 }
-@media (prefers-reduced-motion:reduce){.hot #big,.hot #act{animation:none;outline:14px solid #ffcf2e}}
+@media (prefers-reduced-motion:reduce){body.near{animation:none;background:#ff8f7a}.hot #big,.hot #act{animation:none;outline:14px solid #ffcf2e}}
 </style></head><body>
 <main id="join"><h1>우리 반 운동회</h1>
 <form id="f" autocomplete="off"><input id="code" inputmode="numeric" maxlength="4" placeholder="방 번호 4자리" aria-label="방 번호">
@@ -120,13 +121,13 @@ function enter(p) {
     const d = JSON.parse(e.data);
     if (d.kick) return out('선생님이 내보냈어요. 이름을 바꿔서 다시 들어오세요.');
     if (d.all) { if (d.all.scr !== all.scr || d.all.no !== all.no) { inp.hold = 0; joy.reset(); $('big').classList.remove('on'); } all = d.all; }
-    if (d.me) { if (d.me.buzz && d.me.buzz !== mine.buzz) buzz(d.me.sad ? [120, 60, 120] : 90); mine = d.me; }
+    if (d.me) { if (d.me.nr && !mine.nr) buzz([50, 40, 50]); if (d.me.buzz && d.me.buzz !== mine.buzz) buzz(d.me.sad ? [120, 60, 120] : 90); mine = d.me; }
     show();
   };
 }
 
 /* ---------- 내 캐릭터 (전자칠판과 같은 모습으로 움직임) ---------- */
-let rig = null;
+let rig = null; const ZS = Chars.toon({ color: '#8fe36a', emissive: '#16300c' });
 function doll() {
   if (rig) return;
   try {
@@ -138,7 +139,8 @@ function doll() {
       const run = Math.hypot(inp.jx, inp.jy) > 10 || inp.hold && s === 'hold'; rig.walk = run ? rig.walk + dt * 13 : 0; rig.tap = Math.max(0, rig.tap - dt * 4); rig.v -= dt * 22; rig.hop = Math.max(0, rig.hop + rig.v * dt);
       const want = run && inp.hold !== 1 ? Math.atan2(inp.jx, Math.max(20, inp.jy + 60)) : .25; rig.dir += (want - rig.dir) * .25; ch.g.rotation.y = rig.dir; ch.g.position.y = rig.hop;
       ch.dress(me.kind, me.color, me.hat || 0, TC[mine.team] || COLORS[me.color % 10]);
-      ch.pose({ walk: rig.walk, mood: mine.sad ? 'dizzy' : mine.happy || rig.hop > .2 ? 'happy' : rig.tap > .2 ? 'grit' : undefined, arms: s === 'tap' && rig.tap ? 1 : mine.sad ? 5 : mine.happy || rig.hop > .2 ? 2 : 0, lean: s === 'tap' ? -.3 * rig.tap : undefined, sq: rig.hop > .1 ? .12 : 0 }, dt); gl.render(sc, cam);
+      const z = !!mine.z && s === 'stick', from = z ? Chars.skin : ZS, to = z ? ZS : Chars.skin; ch.g.traverse(m => { if (m.material === from) m.material = to; });
+      ch.pose({ walk: rig.walk, mood: mine.sad ? 'dizzy' : mine.happy || rig.hop > .2 ? 'happy' : rig.tap > .2 ? 'grit' : undefined, arms: mine.z && s === 'stick' ? 4 : s === 'tap' && rig.tap ? 1 : mine.sad ? 5 : mine.happy || rig.hop > .2 ? 2 : 0, lean: s === 'tap' ? -.3 * rig.tap : undefined, sq: rig.hop > .1 ? .12 : 0 }, dt); gl.render(sc, cam);
     }; requestAnimationFrame(loop);
   } catch { $('me').style.display = 'none'; rig = null; }
 }
@@ -153,6 +155,7 @@ $('prev').onclick = () => { me.kind = (me.kind + KINDS.length - 1) % KINDS.lengt
 function show() {
   const g = $('game'), s = mine.done && all.scr === 'hold' ? 'done' : all.scr === 'aim' && mine.out ? 'wait' : all.scr || 'wait'; g.dataset.s = s; document.body.dataset.team = mine.team ?? '';
   g.classList.toggle('solo', s === 'stick' && !all.act); g.classList.toggle('hot', !!all.hot);
+  document.body.classList.toggle('zom', !!mine.z && s === 'stick'); document.body.classList.toggle('near', !!mine.nr && s === 'stick');
   $('who').textContent = (mine.team !== undefined ? TN[mine.team] + ' ' : '') + me.name; $('num').textContent = mine.num !== undefined ? mine.num + mine.unit : '';
   $('msg').textContent = s === 'ready' ? all.name : mine.msg && s !== 'result' ? mine.msg : all.msg || '전자칠판을 봐 주세요'; $('sub').textContent = s === 'ready' ? all.msg : mine.sub || all.sub || '';
   if (s === 'result') { $('msg').textContent = mine.win === 1 ? '우리 팀 승리!' : mine.win === -1 ? '무승부!' : '멋진 승부였어요!'; $('sub').textContent = ''; $('rk').textContent = !mine.rank ? '참가' : mine.rank <= Math.max(3, mine.of / 2) ? mine.rank + '등' : '참 잘했어요'; $('aw').textContent = mine.msg || ''; $('rec').textContent = mine.rec ? `기록: ${mine.rec}` : ''; }

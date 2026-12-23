@@ -289,4 +289,56 @@ const Punch = {
   },
   done() { bgm && (bgm.gain.value = .5); const l = list().sort((a, b) => b.pts - a.pts || b.wins - a.wins || b.ko - a.ko), ko = [...l].sort((a, b) => b.ko - a.ko)[0], nin = [...l].sort((a, b) => b.long - a.long).slice(0, Math.ceil(l.length / 3)); finish({ rank: l, label: p => `${p.pts}점, ${p.ko}명 명중`, tw: better(p => p.pts), award: p => l[0] === p ? '글러브 챔피언상' : p === ko && p.ko ? '한 방 장인상' : p.wins ? '최후의 생존상' : nin.includes(p) ? '안개 닌자상' : p.ko > 2 ? '원투 펀치상' : '용감한 도전상' }); },
 };
-const MODES = { light: Light, tug: Tug, bomb: Bomb, paint: Paint, ice: Ice, gourd: Gourd, punch: Punch };
+/* ---------- 8. 좀비 술래잡기 ---------- */
+const ZX = 10.4, ZZ = 5.7, ROCK = [[-6, -2.3, .95], [6, -2.3, .95], [-3.4, 2.7, .95], [3.4, 2.7, .95], [0, -3.6, .8], [-8.6, 2.6, .7], [8.6, 2.6, .7]];   // 숨을 곳: x, z, 반지름
+const Zombie = {
+  id: 'zombie', name: '좀비 술래잡기', games: 3, limit: 30, slow: 2.8, fast: 3.5, reach: .86, wakeUp: 3, eat: 2.8, leap: .2, per: 14, how: '조이스틱으로 좀비를 피해 도망쳐요! 잡히면 좀비가 되어 친구를 쫓아가요!',
+  init() { this.g = 0; list().forEach(p => this.zero(p)); this.fresh(); },
+  zero(p) { p.pts = p.ko = p.wins = p.first = p.live = 0; },
+  fresh() {
+    this.g++; this.st = 'wake'; this.t = 4; this.tk = 9; this.rage = false; this.last = []; this.one = false; const l = list().sort(() => Math.random() - .5).sort((a, b) => a.first - b.first), k = Math.max(1, Math.round(l.length / this.per));   // 첫 좀비는 돌아가며 맡음
+    l.forEach((p, i) => { this.spawn(p); if (i < k) { p.first++; p.zom = true; place(p, (i - (k - 1) / 2) * 1.6, 0); p.me = { msg: '첫 좀비가 됐다! 곧 깨어나요', buzz: `f${this.g}` }; } });
+    say(`${this.g}번째 판! 첫 좀비는 ${l.slice(0, 3).filter(p => p.zom).map(p => p.name).join(', ')}! 멀리 도망치세요!`);
+  },
+  spawn(p) { const s = Math.random() < .5 ? -1 : 1; place(p, s * rnd(4.5, 9.8), rnd(-5, 5)); p.dir = -s; p.zom = false; p.turn = p.full = 0; p.cd = p.dash = 0; p.seen = p.taps; p.nr = 0; p.think = 0; p.me = { msg: '좀비를 피해 도망쳐요!' }; },
+  add(p) { this.zero(p); this.spawn(p); if (this.st === 'end' || this.st === 'run' && this.t < this.limit - 8) { p.zom = true; p.me = { msg: '좀비로 참가! 친구를 잡아요!' }; } },
+  all() { return { scr: 'stick', act: '질주!', cd: 3000, sub: this.st === 'wake' ? '좀비가 곧 깨어나요' : `${this.g}/${this.games}판`, hot: this.rage }; },
+  live: p => ({ num: p.pts, unit: '점', z: p.zom ? 1 : 0, nr: p.nr, ...(p.nr ? { sub: '좀비가 바로 옆에 있어요!' } : null) }),
+  humans: () => list().filter(p => !p.zom), zombies: () => list().filter(p => p.zom),
+  // 로봇: 사람은 가까운 좀비와 벽에서 멀어지고, 좀비는 가까운 사람을 쫓음
+  bot(p, hu, zo, dt) {
+    if ((p.think -= dt) > 0) return; p.think = rnd(.15, .45);
+    if (p.zom) { const q = hu.reduce((a, h) => !a || near(h, p) < near(a, p) ? h : a, null); if (!q || this.st !== 'run') { p.jx = p.jy = 0; return; } aimAt(p, q.x3 + q.ux * .25 + rnd(-.5, .5), q.z3 + q.uz * .25 + rnd(-.5, .5)); if (near(q, p) < 3 && Math.random() < .3) p.taps++; return; }
+    let x = -p.x3 * .035, z = -p.z3 * .07, d0 = 99; for (const q of zo) { const d = Math.max(.4, near(p, q)); d0 = Math.min(d0, d); if (d < 6) { x += (p.x3 - q.x3) / d ** 2.4; z += (p.z3 - q.z3) / d ** 2.4; } }
+    x -= Math.sign(p.x3) * Math.max(0, Math.abs(p.x3) - ZX + 1.8) * .6; z -= Math.sign(p.z3) * Math.max(0, Math.abs(p.z3) - ZZ + 1.5) * .6; x += rnd(-.12, .12); z += rnd(-.12, .12); const m = Math.hypot(x, z) || 1, go = d0 < 5.5 ? 95 : 40; p.jx = x / m * go; p.jy = z / m * go; if (d0 < 1.9 && Math.random() < .35) p.taps++;
+  },
+  move(p, dt, sp) {
+    p.cd = Math.max(0, p.cd - dt); p.dash = Math.max(0, p.dash - dt);
+    if (p.taps !== p.seen) { p.seen = p.taps; if (!p.cd) { p.cd = 2.8; p.dash = p.zom ? this.leap : .32; const a = Math.hypot(p.jx, p.jy) > 10 ? Math.atan2(p.jx, p.jy) : p.dir; p.dir = a; const v = p.zom ? 7.5 : 10; p.ux = Math.sin(a) * v; p.uz = Math.cos(a) * v; Sfx.swish(); View.puff(p.x3, .2, p.z3, 5, ['#fff', p.zom ? '#8fe05a' : SUN]); } }
+    if (p.dash) { p.x3 += p.ux * dt; p.z3 += p.uz * dt; p.run = true; p.ph += dt * 24; } else drive(p, dt, sp, 10);
+    for (const [x, z, r] of ROCK) { const dx = p.x3 - x, dz = p.z3 - z, d = Math.hypot(dx, dz) || .01, m = r + .45; if (d < m) { p.x3 = x + dx / d * m; p.z3 = z + dz / d * m; } } fence(p, ZX, ZZ);
+  },
+  update(dt) {
+    this.t -= dt; const hu = this.humans(), zo = this.zombies();
+    if (this.st === 'end') { list().forEach(p => p.run = false); if (this.t <= 0) { if (this.g >= this.games) return this.done(); this.fresh(); } return; }
+    const run = this.st === 'run', zs = this.rage ? this.fast : this.slow;
+    for (const p of list()) { if (p.bot) this.bot(p, hu, zo, dt); p.turn = Math.max(0, p.turn - dt); p.full = Math.max(0, p.full - dt); if (p.zom && (!run || p.turn)) { p.run = false; p.seen = p.taps; continue; } this.move(p, dt, p.zom ? zs * (p.full ? .45 : 1) : 5); }
+    apart(hu, .9); apart(zo, .9);
+    const k = Math.ceil(this.t);
+    if (!run) { if (k !== this.tk && k < 4 && k > 0) { this.tk = k; Sfx.tick(1); } if (this.t <= 0) { this.st = 'run'; this.t = this.limit; this.sec = 0; this.tk = 99; shake = .3; tone(90, .9, 'sawtooth', .16, 55); say('좀비가 깨어났습니다! 도망치세요!'); zo.forEach(p => p.me = { msg: '친구를 잡아요!', buzz: `z${this.g}` }); } return; }
+    for (const h of hu) { let d = 99, by = null; for (const q of zo) if (!q.turn && !q.full) { const e = near(h, q); if (e < d) { d = e; by = q; } } h.nr = d < (h.nr ? 3.2 : 2.4) ? 1 : 0; if (d < this.reach) this.bite(h, by); }
+    if ((this.sec += dt) >= 4) { this.sec -= 4; this.humans().forEach(p => { p.pts++; p.live++; }); }
+    const left = this.humans(); if (this.t < 9 && !this.rage) { this.rage = true; Music.fast = 1.25; say('좀비 폭주! 더 빨라집니다!'); View.pop('좀비 폭주!', 0, 2.5, 0, { n: 110, f: '#a8f05a', d: 1.4 }); }
+    if (left.length === 1 && !this.one && list().length > 3) { this.one = true; View.zoom(left[0], '마지막', 3); say(`마지막 한 명! ${left[0].name} 선수, 끝까지 버틸 수 있을까요?`); }
+    if (k < 6 && k !== this.tk && k > 0) { this.tk = k; Sfx.tick(1); }
+    if (!left.length || this.t <= 0) return this.close(left);
+    say(left.length > zo.length ? pickOne([`사람 ${left.length}명, 좀비 ${zo.length}명!`, '구석에 몰리면 위험합니다!']) : pickOne([`이제 ${left.length}명 남았습니다!`, '좀비가 점점 많아집니다!']), true);
+  },
+  bite(h, by) { h.zom = true; h.turn = this.wakeUp; by.full = this.eat; by.dash = 0; h.nr = 0; h.ux = h.uz = 0; this.last = [h]; h.me = { msg: '좀비가 됐다! 친구를 잡아요!', buzz: `b${this.g}` }; by.pts += 2; by.ko++; by.me = { msg: `${h.name} 잡았다! +2점`, buzz: Math.random() }; Sfx.hit(); tone(220, .5, 'sawtooth', .08, 80); shake = Math.max(shake, .12); View.bite(h); feed(`${by.name} > ${h.name} 냠!`, '#4f9e2f'); },
+  close(left) {
+    this.st = 'end'; this.t = 4; Music.fast = 1; const w = this.last = left.length ? left : this.last; w.forEach(p => { p.pts += 5; p.wins++; p.nr = 0; p.me = { msg: left.length ? '살아남았다! +5점' : '가장 오래 버텼다! +5점', happy: 1, buzz: `w${this.g}` }; }); this.safe = left.length;
+    if (left.length) { Sfx.fanfare(); Sfx.cheer(.25, 2.5); View.confetti(); say(left.length === 1 ? `${iga(left[0].name)} 혼자 살아남았습니다!` : `${left.length}명이 살아남았습니다!`); } else { Sfx.crash(); say(`모두 좀비가 됐습니다! 가장 오래 버틴 선수는 ${w[0] ? w[0].name : '없음'}!`); }
+  },
+  done() { const l = list().sort((a, b) => b.pts - a.pts || b.wins - a.wins || b.live - a.live), top = [...l].sort((a, b) => b.ko - a.ko)[0], fast = [...l].sort((a, b) => b.live - a.live).slice(0, Math.ceil(l.length / 3)); finish({ rank: l, label: p => `${p.pts}점, ${p.ko}명 잡음`, tw: better(p => p.pts), award: p => l[0] === p ? '최강 생존왕상' : p === top && p.ko ? '좀비 대장상' : p.wins ? '끝까지 생존상' : fast.includes(p) ? '바람 같은 발상' : p.ko > 2 ? '무서운 좀비상' : '열심히 달린상' }); },
+};
+const MODES = { light: Light, tug: Tug, bomb: Bomb, paint: Paint, ice: Ice, gourd: Gourd, punch: Punch, zombie: Zombie };

@@ -4,7 +4,7 @@ const View = (() => {
   const { merge, ball, cone, pill, spin, toon } = Chars, sin = Math.sin, abs = Math.abs;
 
   /* ---------- 소품 ---------- */
-  const G = {}; for (const k of ['light', 'tug', 'bomb', 'paint', 'ice', 'gourd', 'punch', 'result']) scene.add(G[k] = new V.Group());
+  const G = {}; for (const k of ['light', 'tug', 'bomb', 'paint', 'ice', 'gourd', 'punch', 'zombie', 'result']) scene.add(G[k] = new V.Group());
   // 1 무궁화 술래
   function hibiscus() {
     const f = new V.Group(), h = new V.Group(), a = [], b = [];
@@ -63,6 +63,9 @@ const View = (() => {
   const aims = many(new V.PlaneGeometry(.34, 1).rotateX(-Math.PI / 2).translate(0, 0, .5), PN, basic({ transparent: true, opacity: .75, depthWrite: false })), fogs = many(ball(0, 0, 0, 1, .8, 1, 0, 14), FN, toon({ vertexColors: false, color: '#f3ecff', emissive: '#6b5a94' }, 0));
   const fogAt = Array.from({ length: FN }, (_, i) => { const a = i * 2.4, r = Math.sqrt((i + .5) / FN) * 1.04; return [sin(a) * r, Math.cos(a) * r, R(.5, 1.7), R(1.25, 1.75), R(0, 6)]; }); let fogK = 0;
   const seat = n => { const row = n > 16 ? 1 : 0, i = row ? n - 17 : n - 1, a = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .14; return [sin(a) * (10 + row * 1.5), -Math.cos(a) * (10 + row * 1.5)]; };
+  // 8 좀비 술래잡기: 낮은 울타리와 숨을 곳(짚더미, 호박)
+  { const g = [[flat(0, 0, ZX * 2 + 1.2, ZZ * 2 + 1.2, .03), '#6f9b58']]; for (let i = 0; i < 9; i++) g.push([disc(R(-9, 9), R(-5, 5), R(.5, 1.1), .034 + i * .001), '#628c4e']); add(g, G.zombie, { mat: land, cast: false }); const f = []; for (let i = 0; i <= 14; i++) for (const s of [-1, 1]) f.push([pill((i / 14 - .5) * (ZX * 2 + 1.3), .5, s * (ZZ + .65), .1, .75), '#fff', 1]); for (let i = 1; i < 8; i++) for (const s of [-1, 1]) f.push([pill(s * (ZX + .65), .5, (i / 8 - .5) * (ZZ * 2 + 1.3), .1, .75), '#fff', 1]); for (const s of [-1, 1]) f.push([box(0, .6, s * (ZZ + .65), ZX * 2 + 1.3, .13, .08), '#e8dcff'], [box(s * (ZX + .65), .6, 0, .08, .13, ZZ * 2 + 1.3), '#e8dcff']); add(f, G.zombie);
+    const h = []; ROCK.forEach(([x, z, r], i) => { if (i % 2) { for (let k = 0; k < 6; k++) h.push([ball(x + sin(k * 1.047) * r * .42, r * .72, z + Math.cos(k * 1.047) * r * .42, r * .58, r * .74, r * .58), k % 2 ? '#ff9a3c' : '#f58220', 1]); h.push([cyl(x, r * 1.55, z, .1, .4), '#4f8a3a', 1]); for (const s of [-1, 1]) h.push([new V.ConeGeometry(.17, .3, 3).translate(x + s * .3, r * .9, z + r * .99), '#3b1d1a']); h.push([box(x, r * .5, z + r * .98, r * .6, .13, .1), '#3b1d1a']); } else h.push([new V.CylinderGeometry(r, r, 1.15, 22).translate(x, .58, z), '#e9b949', 1], [cyl(x, 1.17, z, r * .7, .03), '#f7d77e'], [cyl(x, 1.19, z, r * .35, .03), '#e0a93a'], [new V.TorusGeometry(r * 1.01, .05, 5, 24).rotateX(Math.PI / 2).translate(x, .4, z), '#a8702c'], [new V.TorusGeometry(r * 1.01, .05, 5, 24).rotateX(Math.PI / 2).translate(x, .8, z), '#a8702c']); }); add(h, G.zombie); }
   // 시상대
   { const g = []; for (const [x, h, k] of [[0, 2.3, '#ffc21f'], [-2.9, 1.5, '#cfd9e2'], [2.9, 1, '#e2955a']]) g.push([box(x, h / 2, 0, 2.8, h, 2.4), k, 1], [box(x, h, 0, 2.95, .16, 2.55), '#fff', 1]); g.push([cyl(0, .06, .3, 7.4, .12), TC[0]], [cyl(0, .1, .3, 6.9, .12), '#fff']); add(g, G.result); }
   const spots = [[0, 2.3], [-2.9, 1.5], [2.9, 1]].map(([x, h]) => { const m = new V.Mesh(new V.ConeGeometry(1.7, 11, 28, 1, true).translate(0, h + 5.4, 0), basic({ color: '#fff6c9', transparent: true, opacity: .22, side: V.DoubleSide, depthWrite: false })); m.position.x = x; m.visible = false; G.result.add(m); return m; });
@@ -71,6 +74,8 @@ const View = (() => {
   const objs = new Map(); let DT = .016;
   function obj(p) { let o = objs.get(p.id); if (!o) { o = Chars.make(p.kind, p.color, p.hat, TC[p.team]); o.p = p; scene.add(o.g); objs.set(p.id, o); } return o; }
   function put(p, x, y, z, ry, o = {}) { const k = obj(p); k.seen = true; k.dress(p.kind, p.color, p.hat || 0, TC[p.team]); k.g.position.set(x, y, z); k.g.rotation.set(o.tx || 0, ry, o.tz || 0); k.g.scale.setScalar(o.s || 1); k.pose(o, DT); k.lab = o.nolabel ? null : p.name; k.off = !p.on; k.stars = o.stars; k.ghost = o.ghost; k.g.visible = !(o.ghost && sin(clock * 28) > .35); }
+  // 좀비는 온몸이 초록빛
+  const ZSKIN = toon({ color: '#8fe36a', emissive: '#16300c' }); function rot(p, on) { const k = objs.get(p.id); if (!k || !on && !k.zz) return; k.zz = on; k.g.traverse(m => { if (m.material === (on ? Chars.skin : ZSKIN)) m.material = on ? ZSKIN : Chars.skin; }); }
   // 조이스틱 게임 공통: 뛰면 걷고, 뛰어오르면 만세
   const live = (p, y, o = {}) => put(p, p.x3, y + (p.hop || 0), p.z3, p.dir, { walk: p.run ? p.ph : 0, arms: p.hop > .3 ? 2 : 0, sq: p.hop > .1 ? .12 : 0, mood: p.hop > .3 ? 'happy' : undefined, s: 1, ...o });
   let pip = null; const zoom = (p, label, t = 2.4) => { pip = { p, label, t }; };
@@ -82,7 +87,7 @@ const View = (() => {
       const g = o.g.position, p = o.p; let [x, y] = proj(g.x, g.y + o.tall * o.g.scale.x + .12, g.z); const n = Math.max(17, Math.min(34, 440 / d)), w = wide(o.lab, n) + n * .7, h = n * 1.25;
       if (o.stars) for (let i = 0; i < 3; i++) { const a = clock * 6 + i * 2.1; star(x + Math.cos(a) * n * 1.5, y + n * .4 + sin(a) * n * .4, n * .36, SUN, a); }
       for (let k = 0; k < 4 && used.some(u => abs(u[0] - x) < (u[2] + w) / 2 - 4 && abs(u[1] - y) < h - 4); k++) y -= h * .8; used.push([x, y, w]);
-      const me = p.id === 'me'; c.globalAlpha = o.off ? .45 : 1; c.fillStyle = me || p.lead ? SUN : TD[p.team] + 'e6'; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, h / 2); c.fill(); text(o.lab, x, y + n * .04, n, me || p.lead ? NAVY : '#fff', null, 'center', 'Txt'); if (p.lead) star(x - w / 2 - n * .3, y, n * .62, SUN); c.globalAlpha = 1;
+      const me = p.id === 'me'; c.globalAlpha = o.off ? .45 : 1; const zz = phase === 'play' && mode === Zombie && p.zom; c.fillStyle = zz ? '#2f7d1fe6' : me || p.lead ? SUN : TD[p.team] + 'e6'; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, h / 2); c.fill(); text(o.lab, x, y + n * .04, n, !zz && (me || p.lead) ? NAVY : '#fff', null, 'center', 'Txt'); if (p.lead) star(x - w / 2 - n * .3, y, n * .62, SUN); c.globalAlpha = 1;
       if (p.emo) {
         const e = p.emo;
         if (e.i === 0) { const b = abs(sin(clock * 9)) * 22; c.fillStyle = SUN; c.strokeStyle = NAVY; c.lineWidth = 7; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x, y - 26 - b); c.lineTo(x - 34, y - 72 - b); c.lineTo(x - 14, y - 72 - b); c.lineTo(x - 14, y - 118 - b); c.lineTo(x + 14, y - 118 - b); c.lineTo(x + 14, y - 72 - b); c.lineTo(x + 34, y - 72 - b); c.closePath(); c.stroke(); c.fill(); }
@@ -102,7 +107,7 @@ const View = (() => {
 
   /* ---------- 장면별 배치 ---------- */
   const LZ = (p, n) => ((p.lane * 7 % n) / n - .5) * 12.4, LX = p => -13.4 + p.lane % 3 * 1.15 * (1 - p.pr) + p.pr * 24;
-  const SET = { lobby: 'day', light: 'day', tug: 'gold', bomb: 'storm', paint: 'day', ice: 'ice', gourd: 'fest', punch: 'storm', result: 'fest' };
+  const SET = { lobby: 'day', light: 'day', tug: 'gold', bomb: 'storm', paint: 'day', ice: 'ice', gourd: 'fest', punch: 'storm', zombie: 'fest', result: 'fest' };
   const Scene = {
     lobby(l) { for (const p of l) live(p, 0); shot(0, 5.9, 0, 0, .22, 1, 25.5); },
     light(l, m) {
@@ -157,6 +162,16 @@ const View = (() => {
       gloves.count = springs.count = aims.count = n; for (const k of [gloves, springs, aims]) { k.visible = n > 0; k.instanceMatrix.needsUpdate = true; } if (aims.instanceColor) aims.instanceColor.needsUpdate = true;
       const w = m.last[0]; if (m.st === 'end' && w && P.has(w.id)) shot(w.x3 * .7, 1.4, w.z3 * .7, .1, .5, 1, m.last.length > 1 ? 16 : 10); else shot(0, .2, .55, sin(clock * .25) * .06, .95, 1, hid ? 23.5 : 22.5); if (m.st === 'show') { mood.tint = '#e0201a'; mood.a = .35; } if (m.st === 'fire' && m.ft < .6) mood.lines = .6;
     },
+    zombie(l, m) {
+      const end = m.st === 'end', wake = m.st === 'wake';
+      for (const p of l) {
+        const win = end && m.last.includes(p);
+        if (p.zom && !(win && !m.safe)) { const s = p.turn > 0; live(p, .03 + (s ? 0 : wake ? 0 : abs(sin(p.ph * .5)) * .08), wake ? { mood: 'blink', arms: 0, tz: sin(clock * 30) * .02 * (4 - m.t) } : s ? { mood: 'dizzy', arms: 5, walk: 0, tz: sin(clock * 40) * .12, s: 1 + sin(clock * 30) * .05 } : { mood: 'grit', arms: end ? 2 : 4, lean: .16, tz: sin(p.ph * .5) * .1 }); if (!s && p.run && Math.random() < .05) puff.spray(p.x3, .3, p.z3, 1, ['#8fe05a', '#5fae3a'], 1.2, { life: .5, g: -1 }); }
+        else live(p, .03 + (win ? abs(sin(clock * 7 + p.ph)) * .6 : 0), win ? { mood: 'happy', arms: 2, walk: 0 } : p.nr ? { mood: 'wow', arms: 5 } : {});
+        rot(p, p.zom);
+      }
+      const w = m.last[0]; if (end && w && P.has(w.id) && m.last.length === 1) shot(w.x3 * .8, 1.3, w.z3 * .8, .1, .5, 1, 11); else shot(0, .3, .7, sin(clock * .22) * .05, 1.02, 1, 22.5); if (m.rage && !end) { mood.tint = '#2f8f1a'; mood.a = .45; mood.lines = .2; } else if (!end) { mood.tint = '#1c1440'; mood.a = .35; }
+    },
     result(l, r) {
       const pos = [[0, 2.38], [-2.9, 1.58], [2.9, 1.08]], done = new Set(); r.rank.slice(0, 3).forEach((p, i) => { done.add(p.id); const on = r.step > 2 - i; spots[i].visible = on; if (on) put(p, pos[i][0], pos[i][1] + abs(sin(clock * 5 + i)) * .45, 0, sin(clock * 2 + i) * .25, { mood: 'happy', arms: 2, s: i ? 1.25 : 1.5 }); });
       l.filter(p => !done.has(p.id)).forEach((p, i) => { const s = i % 2 ? 1 : -1, k = i >> 1; put(p, s * (5.4 + k % 6 * 1.4), abs(sin(clock * 5 + p.ph)) * .25, -1.2 - Math.floor(k / 6) * 1.6, -s * .4, { mood: r.step < 3 ? 'wow' : 'happy', arms: r.step > 2 && i % 3 ? 2 : 0, nolabel: !p.emo }); });
@@ -190,6 +205,12 @@ const View = (() => {
       if (m.st === 'show') text(['', '하나!', '둘!', '셋!'][Math.max(1, Math.min(3, Math.ceil(m.t / .6)))], 800, 170, 116, SUN, NAVY); if (m.st === 'fire') { if (m.ft < .7) text('발사!', 800, 170, 150, '#fff', '#ef2a1c'); else { const k = m.hits.length; text(k ? `${k}명 탈락!` : '모두 피했다!', 800, 160, 100, SUN, NAVY); } }
       if (m.st === 'end') text(m.last.length === 1 ? `${m.last[0].name} 생존!` : m.last.length ? `${m.last.length}명 생존!` : '전원 탈락!', 800, 180, 112, SUN, NAVY);
     },
+    zombie(l, m) {
+      const z = l.filter(p => p.zom).length, h = l.length - z, t = m.st === 'wake' ? '준비' : m.st === 'end' ? '끝' : Math.max(0, Math.ceil(m.t)); hud(`${m.name} ${m.g}/${m.games}판`, t, m.rage);
+      slant(562, 22, 230, 78, NAVY, 14); text('사람', 592, 63, 36, '#fff', null, 'left'); text(h, 764, 64, 56, SUN, null, 'right'); slant(808, 22, 230, 78, '#3f8f2a', 14); text('좀비', 1008, 63, 36, '#fff', null, 'right'); text(z, 836, 64, 56, '#d8ff9e', null, 'left');
+      if (m.st === 'wake') { text('도망쳐!', 800, 190, 110, SUN, NAVY); text(`${Math.max(1, Math.ceil(m.t))}초 뒤에 좀비가 깨어납니다`, 800, 276, 46, '#fff', NAVY, 'center', 'Txt'); }
+      if (m.st === 'end') text(m.safe ? (m.safe === 1 ? `${m.last[0].name} 생존!` : `${m.safe}명 생존!`) : '모두 좀비!', 800, 190, 112, m.safe ? SUN : '#a8f05a', NAVY);
+    },
     result(l, r) {
       if (r.step < 3) { text('시상식', 800, 110, 84, SUN, NAVY); if (r.step) text(['', '3등', '2등'][r.step], 800, 210, 70, '#fff', NAVY); return; }
       const w = wide(r.title, 92, 'Title') + 90; slant(800 - w / 2, 40, w, 118, NAVY, 24); text(r.title, 800, 104, 92, SUN); versusSmall(); r.rank.slice(3, 11).forEach((p, i) => { const x = i % 2 ? 1262 : 44, y = 236 + (i >> 1) * 80; slant(x + 8, y, 290, 70, '#fffffff2', 10); text(i + 4, x + 40, y + 37, 36, TC[p.team]); text(p.name, x + 76, y + 25, 29, NAVY, null, 'left', 'Txt'); text(p.aw, x + 76, y + 52, 21, '#5b6880', null, 'left', 'Txt'); });
@@ -197,7 +218,7 @@ const View = (() => {
     },
   };
   function versusSmall() { slant(612, 172, 180, 56, TC[0], 10); slant(808, 172, 180, 56, TC[1], 10); text(`${TN[0]} ${wins[0]}승`, 702, 201, 32, '#fff', null, 'center', 'Txt'); text(`${TN[1]} ${wins[1]}승`, 898, 201, 32, '#fff', null, 'center', 'Txt'); }
-  const PAD = { light: '꾹 누르기', tug: '연타하기', bomb: '조이스틱', paint: '조이스틱', ice: '조이스틱과 돌진', gourd: '밀어 던지기', punch: '끌어서 숨고 방향 정하기' };
+  const PAD = { light: '꾹 누르기', tug: '연타하기', bomb: '조이스틱', paint: '조이스틱', ice: '조이스틱과 돌진', gourd: '밀어 던지기', punch: '끌어서 숨고 방향 정하기', zombie: '조이스틱과 질주' };
   function countdown() {
     if (phaseT > 3) { const k = Math.min(1, (7 - phaseT) * 5); c.save(); c.translate((1 - k) * -1700, 0); slant(-60, 262, 1720, 300, NAVY + 'f0', 30); slant(-60, 250, 1720, 16, TC[0], 2); slant(-60, 558, 1720, 16, TC[1], 2); text(mode.name, 800, 358, 118, SUN, NAVY); const n = Math.min(46, 46 * 1340 / wide(mode.how, 46)); text(mode.how, 800, 458, n, '#fff', null, 'center', 'Txt'); text('학생 기기: ' + PAD[mode.id], 800, 520, 32, '#bcd3f5', null, 'center', 'Txt'); c.restore(); }
     else { const f = phaseT % 1, n = Math.max(1, Math.ceil(phaseT)); c.globalAlpha = Math.min(1, f * 3); text(n, 800, 430, 260 + f * 170, [SUN, '#ff7a4d', SUN, '#fff'][n], NAVY); c.globalAlpha = 1; }
@@ -207,7 +228,7 @@ const View = (() => {
   function draw(dt, real) {
     DT = dt; const l = list(), id = phase === 'lobby' || phase === 'result' ? phase : mode.id;
     if (last !== id) { last = id; Stage.cut(); pip = null; for (const k in G) G[k].visible = k === id; const sea = id === 'bomb' || id === 'ice' || id === 'punch'; Stage.field.visible = !sea; Stage.sea.visible = sea; Stage.berg.visible = id === 'ice'; Stage.track.visible = id !== 'paint'; Stage.theme(SET[id]); fly.forEach(b => b.a = 9); gourds.forEach(g => g.open = 0); spots.forEach(s => s.visible = false); }
-    for (const o of objs.values()) o.seen = false; Scene[id](l, id === 'result' ? result : mode);
+    if (id !== 'zombie') for (const o of objs.values()) if (o.zz) rot(o.p, false); for (const o of objs.values()) o.seen = false; Scene[id](l, id === 'result' ? result : mode);
     for (const [k, o] of objs) if (!o.seen) { if (!P.has(k)) { scene.remove(o.g); objs.delete(k); } else { o.g.visible = false; o.lab = null; } } else if (!o.ghost) o.g.visible = true;
     Stage.ambient(dt, phase !== 'lobby' && phase !== 'count'); Stage.moveCam(real, shake * 2, phase === 'count' ? Math.max(0, (phaseT - 2.6) / 4.4) : 0);
     const [w, h] = Stage.size(real); gl.setScissorTest(false); gl.setViewport(0, 0, w, h); gl.clear(); gl.render(scene, cam); Stage.drawMood(); if (phase !== 'count' || phaseT < 3.4) labels();
@@ -229,14 +250,15 @@ const View = (() => {
       gourd: ['#d8608a', '#ffb46b', g => { for (const [x, t] of [[-3.6, 0], [3.6, 1]]) add([[ball(x, 3.9, -1.5, 1.6, 1.5, 1.6, 0, 26), TC[t], 1], [cyl(x, 5.6, -1.5, .06, 1.2), '#5a3a2a', 1], ...[-1, 1].map(s => [ball(x + s * .45, 4, -.02, .15, .21, .08), '#2a1d18']), [ball(x, 3.55, .04, .2, .13, .06), '#8e2434'], ...[[-.8, 2.9], [.9, 3.2]].map(([a, y]) => [ball(x + a, y, -.4, .3, .3, .15), LT[t]])], g); ch(g, 6, 5, 0, -1.5, 0, 1, -.5, { arms: 3, k: .2, mood: 'grit', s: 1.25 }); ch(g, 3, 0, 1, 1.3, 0, 1, .5, { arms: 3, k: .2, mood: 'happy', s: 1.25 }); for (const [x, y, k] of [[-.6, 3.6, 0], [.5, 4.4, 1], [.1, 2.9, 3], [-1.2, 4.9, 5]]) add([[ball(x, y, 0, .28, .22, .28), COLORS[k], 1]], g); }],
       punch: ['#6a4bb0', '#ffe3a1', g => {
         const gv = (x, y, z, ry, len) => { const m = new V.Mesh(gloves.geometry, Chars.skin), s = new V.Mesh(springs.geometry, Chars.skin); m.scale.setScalar(1.7); m.position.set(x + sin(ry) * len, y, z + Math.cos(ry) * len); m.rotation.y = ry; s.position.set(x, y, z); s.rotation.y = ry; s.scale.set(1.5, 1.5, len - .7); g.add(m, s); };
-        ch(g, 10, 3, 0, -4.6, 0, .4, 1.2, { arms: 4, mood: 'grit', s: 1.35 }); gv(-4, 1.2, .6, 1.45, 3.4); ch(g, 7, 0, 1, 1.4, .9, .5, -.6, { arms: 5, mood: 'dizzy', tz: -.6, s: 1.35 }); ch(g, 3, 1, 0, 6.6, 0, .2, -1.2, { arms: 4, mood: 'happy', s: 1.3 }); gv(6, 1.2, .4, -1.3, 1.7);
+        ch(g, 10, 3, 0, -4.6, 0, .4, 1.2, { arms: 4, mood: 'grit', s: 1.35 }); gv(-4, 1.2, .6, 1.45, 3.4); ch(g, 7, 0, 1, 1.4, .9, .5, -.6, { arms: 5, mood: 'dizzy', tz: -.6, s: 1.35 }); ch(g, 3, 1, 0, 5, 0, .2, -1.2, { arms: 4, mood: 'happy', s: 1.3 }); gv(4.4, 1.2, .4, -1.3, 1.5);
         const f = []; for (let i = 0; i < 16; i++) f.push([ball(-9 + i * 1.25, .3 + (i % 3) * .3, -2.4 - i % 2, 1.5, 1.2, 1), '#e9dcff']); add(f, g, { cast: false }); }],
+      zombie: ['#43306f', '#6f9b58', g => { const zb = (...a) => { const n = g.children.length; ch(g, ...a); g.children[n].traverse(m => { if (m.material === Chars.skin) m.material = ZSKIN; }); }; ch(g, 1, 0, 1, 3.6, 0, .9, 1, { mood: 'wow', arms: 5, walk: 1, s: 1.4 }); zb(0, 0, 0, .1, 0, .6, 1, { mood: 'grit', arms: 4, lean: .2, walk: 2, s: 1.4 }); zb(8, 2, 1, -2.7, 0, -.4, .9, { mood: 'dizzy', arms: 4, lean: .2, walk: 3.4, s: 1.3 }); zb(10, 0, 0, -5, 0, -1.2, .8, { mood: 'grit', arms: 4, walk: 1.4, s: 1.2 }); add([[ball(4.6, 5.6, -8, 1.5, 1.5, .4, 0, 26), '#fff2b8']], g, { cast: false }); }],
     };
     for (const id in all) { const g = new V.Group(); all[id][2](g); s2.add(g); s2.background = new V.Color(all[id][0]); add([[new V.CircleGeometry(40, 30).rotateX(-Math.PI / 2), all[id][1]]], g, { mat: land, cast: false }); const k = $('p-' + id), wide = k.width > 700; gl.setSize(k.width, k.height, false); gl.setViewport(0, 0, k.width, k.height); k2.aspect = k.width / k.height; k2.updateProjectionMatrix(); k2.position.set(0, 3, wide ? 14 : 17.5); k2.lookAt(0, wide ? 2 : 2.3, 0); gl.clear(); gl.render(s2, k2); k.getContext('2d').drawImage($('g'), 0, 0, k.width, k.height); s2.remove(g); } Stage.reset();
   }
   posters();
   return {
-    draw, zoom, confetti, smack: p => { pop('펑!', p.x3, 2.2, p.z3, { n: 58, f: '#fff', s: '#ef2a1c', d: .6 }); puff.spray(p.x3, 1, p.z3, 10, ['#fff', SUN, '#ff8a5f'], 5, { life: .5 }); ring(p.x3, .2, p.z3, SUN, 2.4); }, dive: p => { const f = p.fly, x = f.x + f.sx * 8.5, z = f.z + f.sz * 8.5; puff.spray(x, -.6, z, 16, ['#fff', '#aee9ff', '#59c6ee'], 5, { s: 1.4, life: .6, floor: -1.3 }); ring(x, -1.1, z, '#fff', 2.6); }, pop, canvas, dab, splat, toss, burst, boom: i => blast(slabs[i].position.x, 1.5, slabs[i].position.z),
+    draw, zoom, confetti, bite: p => { pop('냠!', p.x3, 2.4, p.z3, { n: 64, f: '#c8ff7a', s: '#2f6d1c', d: .7 }); puff.spray(p.x3, 1, p.z3, 14, ['#8fe05a', '#5fae3a', '#d8ff9e'], 4, { life: .7, g: 2 }); ring(p.x3, .1, p.z3, '#8fe05a', 2.6); }, smack: p => { pop('펑!', p.x3, 2.2, p.z3, { n: 58, f: '#fff', s: '#ef2a1c', d: .6 }); puff.spray(p.x3, 1, p.z3, 10, ['#fff', SUN, '#ff8a5f'], 5, { life: .5 }); ring(p.x3, .2, p.z3, SUN, 2.4); }, dive: p => { const f = p.fly, x = f.x + f.sx * 8.5, z = f.z + f.sz * 8.5; puff.spray(x, -.6, z, 16, ['#fff', '#aee9ff', '#59c6ee'], 5, { s: 1.4, life: .6, floor: -1.3 }); ring(x, -1.1, z, '#fff', 2.6); }, pop, canvas, dab, splat, toss, burst, boom: i => blast(slabs[i].position.x, 1.5, slabs[i].position.z),
     puff: (x, y, z, n, k) => puff.spray(x, y, z, n, k, 3, { g: 4, life: .4 }), caught: p => { const g = gp(p); pop('!', g.x, 2.9, g.z, { n: 90, f: '#ff3b2f', s: '#fff', d: .9 }); puff.spray(g.x, .3, g.z, 6, ['#fff', '#f0b48f'], 3, { g: 3, life: .5 }); },
     goal: p => { paper.spray(10.5, 1, LZ(p, Math.max(12, Light.i)), 26, COLORS, 6); ring(10.5, .1, LZ(p, Math.max(12, Light.i)), SUN, 3); }, dunk: w => { puff.spray(0, .2, 0, 60, ['#8a5a36', '#a8733f', '#c99a63'], 7, { w: 1.2, d: 1.6, s: 1.8, life: .9 }); paper.spray(w ? 8 : -8, 1, 0, 90, [TC[w], '#fff', SUN], 8, { w: 4 }); ring(0, .2, 0, '#fff', 5); },
     plunge: p => { puff.spray(p.x3, -.4, p.z3, 26, ['#fff', '#aee9ff', '#59c6ee'], 6, { s: 1.6, life: .7, floor: -1.3 }); ring(p.x3, -1.1, p.z3, '#fff', 3); }, crown: i => { const x = [0, -2.9, 2.9][i], y = [2.4, 1.6, 1.1][i]; ring(x, y, 0, SUN, 4); paper.spray(x, y + 1, 0, i ? 40 : 110, COLORS, i ? 6 : 9, { life: 1.4 }); },
