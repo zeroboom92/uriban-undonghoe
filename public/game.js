@@ -110,14 +110,14 @@ const CH = [...'무궁화 꽃이 피었습니다'];
 const Light = {
   id: 'light', name: '무궁화 꽃이 피었습니다', limit: 120,
   init() { this.t = 0; this.place = 0; this.i = 0; list().forEach(p => this.add(p)); this.chant(); },
-  add(p) { p.pr = 0; p.back = 0; p.rank = 0; p.stun = 0; p.lane = this.i++; p.lock = 0; p.nerve = rnd(.05, .8); p.speed = rnd(.75, 1.05); p.me = { msg: '술래가 돌아보면 손을 떼세요!' }; },
+  add(p) { p.pr = 0; p.back = 0; p.rank = 0; p.stun = 0; p.lane = this.i++; p.lock = 0; p.nerve = rnd(.05, 1.2); p.speed = rnd(.75, 1.05); p.me = { msg: '술래가 돌아보면 손을 떼세요!' }; },
   chant() { this.st = 'chant'; this.n = 0; this.pace = rnd(.13, .36); this.next = .4; this.face = 0; },
   all: () => ({ scr: 'hold', sub: '술래는 전자칠판에 있어요' }),
   update(dt) {
     this.t += dt; this.next -= dt;
     if (this.st === 'chant' && this.next <= 0) {
       if (this.n < CH.length) { this.n++; if (CH[this.n - 1] !== ' ') tone([523, 659, 659, 0, 587, 587, 0, 523, 659, 587, 523, 440][this.n - 1] || 523, .16, 'triangle', .2); this.next = this.pace * rnd(.6, 1.5); if (this.n === 6 && Math.random() < .5) this.pace = rnd(.08, .45); }
-      else { this.st = 'watch'; this.w = 0; this.hit = 0; tone(180, .35, 'sawtooth', .14, 90); this.next = rnd(2, 3); list().forEach(p => p.nerve = rnd(.05, .82)); }
+      else { this.st = 'watch'; this.w = 0; this.hit = 0; tone(180, .35, 'sawtooth', .14, 90); this.next = rnd(2, 3); list().forEach(p => p.nerve = rnd(.05, 1.2)); }
     } else if (this.st === 'watch') {
       this.w += dt; this.face = Math.min(1, this.w / .25);
       if (this.next <= 0) { if (!this.hit) say(pickOne(['아무도 안 걸렸습니다! 대단한 집중력입니다!', '모두 얼음! 술래가 아쉬워합니다.'])); this.chant(); }
@@ -130,7 +130,7 @@ const Light = {
       if (p.back > 0) { const d = Math.min(p.back, dt * .6); p.pr -= d; p.back -= d; continue; }
       p.mv = p.hold && !p.lock && !p.rank && this.st !== 'x';
       if (!p.mv) continue;
-      if (this.st === 'watch' && this.w > .75) {            // 0.75초는 반응·통신 여유
+      if (this.st === 'watch' && this.w > 1.1) {            // 1.1초는 반응·통신 여유. 인터넷 서버에서 30명이 동시에 손을 뗄 때 0.25~0.5초 늦게 도착함
         p.lock = 1; p.stun = 1.6; p.back = Math.min(p.pr, .3); this.hit++; p.mv = false; if (this.hit === 1) View.zoom(p, '적발!');
         p.me = { msg: '걸렸다! 손을 떼고 다시 출발!', sad: 1, buzz: Math.random() }; setTimeout(() => { if (!p.rank && phase === 'play' && mode === Light) p.me = { msg: '다시 도전! 술래를 잘 보세요' }; }, 2500);
         tone(300, .3, 'square', .07, 120);
