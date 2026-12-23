@@ -10,9 +10,10 @@ const PORT = Number(process.env.PORT) || 3000;
 const PUB = path.join(__dirname, 'public');
 const JS = 'text/javascript', PAGES = {
   '/': ['play.html', 'text/html'], '/host': ['host.html', 'text/html'], '/fonts.css': ['fonts.css', 'text/css'],
-  '/three.js': ['three.js', JS], '/chars.js': ['chars.js', JS], '/view.js': ['view.js', JS], '/game.js': ['game.js', JS], '/qr.js': ['qr.js', JS],
+  '/three.js': ['three.js', JS], '/chars.js': ['chars.js', JS], '/sound.js': ['sound.js', JS], '/stage.js': ['stage.js', JS], '/modes.js': ['modes.js', JS], '/view.js': ['view.js', JS], '/game.js': ['game.js', JS], '/qr.js': ['qr.js', JS],
   ...Object.fromEntries(['title-ko', 'title-en', 'text-ko', 'text-en'].map(n => [`/${n}.woff2`, [n + '.woff2', 'font/woff2']])),
 };
+const KINDS = 12, HATS = 10;   // chars.js의 동물과 모자 수
 const MAX_PLAYERS = 60, MAX_ROOMS = 200, ROOM_LIFE = 3 * 60 * 60 * 1000;
 const rooms = new Map();
 const id = n => crypto.randomBytes(n).toString('hex');
@@ -42,7 +43,10 @@ function openStream(res) {
   res.write('retry: 1000\n\n');
 }
 const push = (res, obj) => { if (res) res.write('data: ' + JSON.stringify(obj) + '\n\n'); };
-const pub = p => ({ id: p.id, name: p.name, kind: p.kind, color: p.color, on: !!p.stream });
+const pub = p => ({ id: p.id, name: p.name, kind: p.kind, hat: p.hat, color: p.color, on: !!p.stream });
+
+const pick = (v, n, other) => Number.isInteger(v) && v >= 0 && v < n ? v : other % n;
+const axis = v => Math.max(-100, Math.min(100, Number(v) | 0));
 
 function newRoom() {
   let code;
@@ -93,10 +97,10 @@ async function api(req, res, url) {
     if (!name) return json(res, 400, { error: '이름을 적어 주세요.' });
     if (r.players.size >= MAX_PLAYERS) return json(res, 403, { error: '방이 가득 찼어요.' });
     const n = r.count = (r.count || 0) + 1;
-    const pl = { id: id(5), key: id(8), name, kind: n % 8, color: (n * 3 + Math.floor(n / 8)) % 10, stream: null, me: {}, seq: 0 };
+    const pl = { id: id(5), key: id(8), name, kind: pick(b.kind, KINDS, n), hat: pick(b.hat, HATS, 0), color: (n * 3 + Math.floor(n / 8)) % 10, stream: null, me: {}, seq: 0 };
     r.players.set(pl.id, pl);
     push(r.host, { t: 'join', p: pub(pl) });
-    return json(res, 200, { id: pl.id, key: pl.key, name, kind: pl.kind, color: pl.color });
+    return json(res, 200, { id: pl.id, key: pl.key, name, kind: pl.kind, hat: pl.hat, color: pl.color });
   }
   const pl = r.players.get(String(b.id || q.get('id')));
   if (!pl || pl.key !== (b.key || q.get('key'))) return json(res, 410, { error: '다시 들어와 주세요.' });
@@ -109,10 +113,15 @@ async function api(req, res, url) {
     req.on('close', () => { if (pl.stream === res) { pl.stream = null; push(r.host, { t: 'on', id: pl.id, on: false }); } });
     return;
   }
+  if (p === '/api/play/look') {
+    pl.kind = pick(b.kind, KINDS, pl.kind); pl.hat = pick(b.hat, HATS, pl.hat);
+    push(r.host, { t: 'look', id: pl.id, kind: pl.kind, hat: pl.hat });
+    return json(res, 200, { ok: true });
+  }
   if (p === '/api/play/input') {
     if (Number(b.seq) > pl.seq) {
       pl.seq = Number(b.seq);
-      r.dirty.set(pl.id, [Math.max(0, Number(b.taps) | 0), b.hold ? 1 : 0, Number(b.pick) | 0]);
+      r.dirty.set(pl.id, [Math.max(0, Number(b.taps) | 0), b.hold ? 1 : 0, Number(b.pick) | 0, axis(b.jx), axis(b.jy), Number(b.emo) | 0, Number(b.en) | 0]);
     }
     return json(res, 200, { ok: true });
   }

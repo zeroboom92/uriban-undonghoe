@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>우리 반 운동회</title>
-<meta name="claude:search" content="A classroom party game for one big screen, with students playing on their own devices. Three field-day games: red light green light, tug of war and bomb dodge. A 3D toy-like school sports day with animal athletes, a moving broadcast camera, close-ups and live commentary captions, in Korean.">
+<meta name="claude:search" content="A classroom party game for one big screen, with students playing on their own devices. Six field-day games: red light green light, tug of war, bomb dodge, paint battle, ice bumper and gourd breaking. A 3D toy-like school sports day with animal athletes, a moving broadcast camera, close-ups and live commentary captions, in Korean.">
 <link rel="stylesheet" href="fonts.css">
 <style>
 /* 16:9 무대. 글자 크기는 무대 너비에 비례(em) */
@@ -13,48 +13,52 @@ body{display:grid;place-items:center;font-family:Txt,"Malgun Gothic","Apple SD G
 #g,#c{position:absolute;inset:0;width:100%;height:100%}#c{pointer-events:auto}
 button,select{font:inherit;color:inherit;border:0;cursor:pointer}
 button:focus-visible{outline:.3em solid #ffcf2e;outline-offset:.15em}
-#lobby{position:absolute;inset:0;padding:2.6em 3.4em;pointer-events:none}#lobby #row>*{pointer-events:auto}
-h1{font:400 5.4em/1 Title,"Malgun Gothic",sans-serif;margin:0;color:#fff;-webkit-text-stroke:.16em #14233f;paint-order:stroke fill}
-#row{display:grid;grid-template-columns:27em 1fr;gap:2em;margin-top:1.8em}
-#enter{background:#14233f;color:#fff;border-radius:1.2em;padding:1.5em;display:grid;grid-template-columns:12.4em 1fr;gap:1.2em;align-content:space-between;height:25.5em}
-#qr{width:12.4em;height:12.4em;background:#fff;border-radius:.7em;padding:.8em}#qr svg,#qr canvas{width:100%;height:100%;display:block}
-.t{font-size:1.7em;line-height:1.25}#code{font:400 4em/1.15 Title,sans-serif;color:#ffcf2e}#cnt{color:#fff}
-#url{grid-column:1/-1;font-size:2em;text-align:center;overflow-wrap:anywhere;line-height:1.2;background:#ffffff1c;border-radius:.4em;padding:.35em}
-#ip{font-size:1.3em;padding:.2em;border-radius:.4em;background:#fff;color:#14233f;grid-column:1/-1}
-#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4em}
-#cards button{border-radius:1.2em;overflow:hidden;background:#fff;text-align:left;display:flex;flex-direction:column;height:25.5em;padding:0;box-shadow:0 .5em 0 #14233f40;transition:transform .15s}
-#cards button:hover{transform:translateY(-.6em)}#cards button:active{transform:translateY(.3em)}
-#cards canvas{width:100%;aspect-ratio:580/450;object-fit:cover;display:block}
-#cards b{font:400 2.5em/1.1 Title,"Malgun Gothic",sans-serif;padding:.55em .7em 0;white-space:nowrap}
-#cards span{font-size:1.6em;line-height:1.3;padding:.4em .9em;word-break:keep-all}
+#lobby{position:absolute;inset:0;padding:2em 2.6em;pointer-events:none}#lobby #row>*,#score button{pointer-events:auto}
+#top{display:flex;align-items:center;gap:1.8em;height:6em}
+h1{font:400 4.7em/1 Title,"Malgun Gothic",sans-serif;margin:0;color:#fff;-webkit-text-stroke:.16em #14233f;paint-order:stroke fill;white-space:nowrap}
+#score{display:flex;color:#fff}#score div{transform:skewX(-14deg);padding:.3em 1.3em;display:flex;gap:.6em;align-items:center;background:#f2453d}#score div+div{background:#2b7fe8}#score div>*{transform:skewX(14deg)}
+#score span{font-size:2em}#score b{font:400 3.2em/1.1 Title,sans-serif}#score small{font-size:1.5em;opacity:.95}
+#row{display:grid;grid-template-columns:23em 1fr;gap:1.4em;margin-top:.9em}
+#enter{background:#14233f;color:#fff;border-radius:1.2em;padding:1.2em;display:grid;grid-template-columns:11.4em 1fr;gap:.8em 1em;align-content:space-between;height:26em}
+#qr{grid-column:1/-1;justify-self:center;width:13.4em;height:13.4em;background:#fff;border-radius:.7em;padding:.8em}#qr svg,#qr canvas{width:100%;height:100%;display:block}
+.t{font-size:1.6em;line-height:1.25}#code{font:400 4.2em/1 Title,sans-serif;color:#ffcf2e}#cnt{color:#fff;align-self:end;text-align:right}
+#url{grid-column:1/-1;font-size:1.5em;text-align:center;overflow-wrap:anywhere;line-height:1.2;background:#ffffff1c;border-radius:.4em;padding:.35em}
+#ip{font-size:1.2em;padding:.2em;border-radius:.4em;background:#fff;color:#14233f;grid-column:1/-1}
+#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1em}
+#cards button{position:relative;border-radius:1.2em;overflow:hidden;background:#14233f;text-align:left;height:12.5em;padding:0;border:.35em solid #fff;box-shadow:0 .45em 0 #14233f66;transition:transform .15s}
+#cards button:hover{transform:translateY(-.4em) scale(1.02);z-index:1}#cards button:active{transform:translateY(.3em)}
+#cards canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%;display:block}
+#cards b,#cards span{position:absolute;left:0;right:0}
+#cards b{font:400 2.3em/1 Title,"Malgun Gothic",sans-serif;top:.35em;left:.45em;color:#fff;-webkit-text-stroke:.24em #14233f;paint-order:stroke fill;white-space:nowrap}
+#cards span{bottom:0;font-size:1.35em;line-height:1.2;padding:.4em .7em;background:#14233fe0;color:#fff;word-break:keep-all}
 #tools{position:absolute;right:1.6em;top:1.5em;display:flex;gap:.5em;z-index:3}
-#tools button,#res button,#ask button{font-size:1.5em;background:#14233f;color:#fff;border-radius:.5em;padding:.5em .8em}
+#tools button,#res button,#ask button{font-size:1.3em;background:#14233f;color:#fff;border-radius:.5em;padding:.5em .8em}
 #res{position:absolute;right:3em;bottom:8.2em;display:flex;gap:1em}#res button{font-size:2em}#res #again{background:#ef4a3a}
 #cap{position:absolute;left:3em;right:3em;bottom:1.5em;display:flex;height:5.6em}
 #cap b,#cap p{transform:skewX(-14deg);display:flex;align-items:center;margin:0;white-space:nowrap}#cap b>*,#cap p>*{transform:skewX(14deg)}
 #cap b{font-weight:400;background:#ffcf2e;padding:0 1.8em;flex:none}#cap b span{font-size:2.1em}
-#cap p{background:#14233f;color:#fff;flex:1;padding:0 2.4em;overflow:hidden}#say{font-size:2.9em}
+#cap p{background:#14233f;color:#fff;flex:1;padding:0 2.4em;overflow:hidden}#cap .bump{animation:bump .3s}@keyframes bump{40%{transform:skewX(-14deg) scale(1.02,1.12)}}#say{font-size:2.9em}
 #ask{position:absolute;inset:0;background:#14233fcc;display:grid;place-items:center;z-index:5}
 #ask div{background:#fff;border-radius:1.2em;padding:2.4em;text-align:center}#ask p{font-size:2.6em;margin:0 0 .8em}
-#demo{position:absolute;right:3em;bottom:8.4em;display:flex;gap:.6em;z-index:2}
-#demo button{font-size:2em;color:#fff;border-radius:.6em;padding:.5em .8em;background:#1c7d3a;border:.14em solid #fff;touch-action:none;user-select:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <div id="stage"><canvas id="g"></canvas><canvas id="c"></canvas>
-<div id="tools"><button id="stop" hidden>그만하기</button><button id="bots">연습 로봇 넣기</button><button id="snd">소리 켜짐</button><button id="full">전체 화면</button></div>
-<section id="lobby"><h1>우리 반 운동회</h1><div id="row">
-<div id="enter"><div id="qr"></div><div><div class="t" id="codeT">방 번호</div><div id="code">----</div><div class="t" id="cnt">0명 입장</div></div><div id="url">연결 중</div><select id="ip" hidden aria-label="학생 접속 주소"></select></div>
+<div id="tools"><button id="stop" hidden>그만하기</button><button id="bots">로봇 넣기</button><button id="mix">팀 섞기</button><button id="snd">소리 켜짐</button><button id="voice">음성 켜짐</button><button id="full">전체 화면</button></div>
+<section id="lobby"><div id="top"><h1>우리 반 운동회</h1><div id="score"><div><span>홍팀</span><b id="w0">0</b><span>승</span><small id="n0">0명</small></div><div><small id="n1">0명</small><span>청팀</span><b id="w1">0</b><span>승</span></div></div></div><div id="row">
+<div id="enter"><div id="qr"></div><div><div class="t" id="codeT">방 번호</div><div id="code">----</div></div><div class="t" id="cnt">0명 입장</div><div id="url">연결 중</div><select id="ip" hidden aria-label="학생 접속 주소"></select></div>
 <div id="cards">
-<button data-g="light"><canvas id="p-light" width="580" height="500"></canvas><b style="font-size:2.05em">무궁화 꽃이 피었습니다</b><span>꾹 누르면 걷고, 술래가 돌아보면 멈추기</span></button>
-<button data-g="tug"><canvas id="p-tug" width="580" height="500"></canvas><b>우리 반 줄다리기</b><span>두 팀이 버튼을 연타해서 줄 당기기</span></button>
-<button data-g="bomb"><canvas id="p-bomb" width="580" height="500"></canvas><b>폭탄 피하기</b><span>네 칸 중 안전한 곳으로 도망치기</span></button>
+<button data-g="light"><canvas id="p-light" width="640" height="336"></canvas><b>무궁화 꽃이 피었습니다</b><span>꾹 눌러 걷고, 술래가 보면 멈추기</span></button>
+<button data-g="tug"><canvas id="p-tug" width="640" height="336"></canvas><b>우리 반 줄다리기</b><span>버튼을 연타해서 줄 당기기</span></button>
+<button data-g="bomb"><canvas id="p-bomb" width="640" height="336"></canvas><b>폭탄 피하기</b><span>폭탄이 떨어질 칸에서 도망치기</span></button>
+<button data-g="paint"><canvas id="p-paint" width="640" height="336"></canvas><b>색칠 땅따먹기</b><span>뛰어다니며 우리 팀 색으로 칠하기</span></button>
+<button data-g="ice"><canvas id="p-ice" width="640" height="336"></canvas><b>얼음판 밀치기</b><span>돌진해서 상대 팀을 바다에 풍덩</span></button>
+<button data-g="gourd"><canvas id="p-gourd" width="640" height="336"></canvas><b>박 터뜨리기</b><span>콩주머니를 던져 박 터뜨리기</span></button>
 </div></div></section>
 <div id="res" hidden><button id="again">한 번 더</button><button id="home">다른 게임</button></div>
-<div id="demo" hidden></div>
 <div id="cap"><b><span>중계석</span></b><p><span id="say">선수들이 입장하고 있습니다!</span></p></div>
 <div id="ask" hidden><div><p id="askT"></p><button id="askY">내보내기</button> <button id="askN">취소</button></div></div>
 </div>
 <script src="three.js"></script><script src="chars.js"></script><script src="qr.js"></script>
-<script src="view.js"></script><script src="game.js"></script>
+<script src="sound.js"></script><script src="stage.js"></script><script src="modes.js"></script><script src="view.js"></script><script src="game.js"></script>
 <script>if(typeof View==='undefined')document.getElementById('say').textContent='이 브라우저는 3D 화면을 지원하지 않습니다. 크롬 최신 버전으로 열어 주세요.'</script>
 </body></html>
