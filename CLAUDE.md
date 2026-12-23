@@ -17,7 +17,7 @@
 | `public/host.html` | 전자칠판 화면의 틀과 CSS |
 | `public/sound.js` | WebAudio 효과음과 배경음악, 음성 중계(`speak`). 소리 파일은 없다 |
 | `public/stage.js` | 3D 바탕(하늘, 운동장, 바다, 관중), 카메라, 입자 효과, 화면 글자 도구, 자동 화질 조절 |
-| `public/modes.js` | 게임 6개의 규칙 |
+| `public/modes.js` | 게임 7개의 규칙 |
 | `public/view.js` | 게임별 3D 장면과 점수판, 시상식, 카드 그림 |
 | `public/game.js` | 참가자와 팀, 진행 순서, 중계 자막, 서버 통신 |
 | `public/chars.js` | 동물 선수 모델, 모자, 표정, 감정 표현 문구, 조이스틱. 학생 화면도 함께 쓴다 |
@@ -31,13 +31,13 @@
 - 스크립트 순서: three, chars, qr, sound, stage, modes, view, game. 일반 스크립트라 전역 변수를 공유한다.
 
 ### 게임을 추가할 때
-1. `modes.js`에 `id, name, how, init, add, all, update`를 가진 객체를 만들고 `MODES`에 등록한다. `all().scr`는 학생 조작 방식으로 `hold`, `tap`, `stick`(버튼이 필요하면 `act`, `cd` 추가), `throw`, `wait` 중 하나다. 끝나면 `finish({rank, label, title, tw, award})`를 부른다.
+1. `modes.js`에 `id, name, how, init, add, all, update`를 가진 객체를 만들고 `MODES`에 등록한다. `all().scr`는 학생 조작 방식으로 `hold`, `tap`, `stick`(버튼이 필요하면 `act`, `cd` 추가), `throw`, `aim`, `wait` 중 하나다. `aim`은 위치(`jx`, `jy`)와 방향(`pick` = 판 번호×1000 + 각도)을 학생 기기에서 정하고, 시작 위치는 `live(p).sp`로 내려보낸다. 끝나면 `finish({rank, label, title, tw, award})`를 부른다.
 2. `view.js`의 `Scene[id]`(배치와 카메라), `Over[id]`(화면 글자), `G[id]`(소품), `SET`(하늘), `PAD`(조작 안내), `posters()`에 추가한다. `sound.js`의 `SONG`에 배경음악도 넣는다.
 3. `host.html`의 `#cards`에 버튼과 `p-<id>` 캔버스를 추가한다.
 
 ## 지켜야 할 결정
 - 문제 풀이 없는 순수 레크레이션이다. 퀴즈를 넣지 않는다.
-- 탈락해서 구경만 하는 학생이 없어야 한다. 무궁화는 뒤로 밀리고, 폭탄은 다음 판에 다시 참가한다. 얼음판은 2초 뒤에 돌아온다.
+- 탈락해서 구경만 하는 학생이 없어야 한다. 무궁화는 뒤로 밀리고, 폭탄은 다음 판에 다시 참가한다. 얼음판은 2초 뒤에 돌아온다. 안개 속 글러브만 예외로, 맞으면 그 판에서 탈락하고 더 쏘지 못한다(영범쌤 결정). 대신 짧은 판을 3번 해서 다음 판에 모두 다시 들어온다.
 - 홍팀과 청팀은 입장할 때 정해지고 계속 유지된다. 게임이 끝날 때마다 이긴 팀에 1승을 준다.
 - 모든 학생이 게임마다 상을 하나씩 받는다. 학생 화면에는 상위 절반만 등수를 보인다.
 - 줄다리기와 박 터뜨리기는 인원 차이가 있어도 공평하도록 1인당 평균으로 겨룬다. 색칠은 인원이 적은 팀의 붓이 커진다.

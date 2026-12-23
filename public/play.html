@@ -43,6 +43,7 @@ input{font:inherit;font-size:28px;text-align:center;padding:12px;border:4px soli
 #bag,.bag{position:absolute;left:50%;bottom:26px;width:clamp(96px,22vmin,150px);aspect-ratio:1.15;margin-left:calc(clamp(96px,22vmin,150px) / -2);border-radius:46% 46% 42% 42%;background:var(--t);border:6px solid #14233f;box-shadow:inset 0 -14px 0 #0003;pointer-events:none}
 #bag::after,.bag::after{content:"";position:absolute;left:14%;right:14%;top:44%;border-top:5px dashed #fffc}
 #bag.wait{opacity:.25}.bag{transition:transform .42s cubic-bezier(.2,.7,.4,1),opacity .42s}
+#aim{height:min(100%,94vw);aspect-ratio:1;touch-action:none;cursor:grab}
 #emo{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:6px 10px max(10px,env(safe-area-inset-bottom))}
 #emo button{background:#fff;border-radius:14px;padding:9px 13px;font-size:18px;box-shadow:0 4px 0 #14233f55}#emo button:active{transform:translateY(3px);box-shadow:none}#emo button:first-child{background:#ffcf2e}
 #card{display:grid;gap:6px;background:#fff;border:6px solid #14233f;border-radius:24px;padding:16px 26px;min-width:min(340px,86%);text-align:center}
@@ -50,12 +51,15 @@ input{font:inherit;font-size:28px;text-align:center;padding:12px;border:4px soli
 .plus{position:absolute;font:400 34px Title,sans-serif;color:#fff;-webkit-text-stroke:6px #14233f;paint-order:stroke fill;pointer-events:none;animation:plus .6s forwards}@keyframes plus{to{transform:translateY(-120px) scale(1.3);opacity:0}}
 /* 상태별로 필요한 것만 */
 #ctl>*,#prog,.arrow{display:none}
-[data-s=lobby] .arrow,[data-s=lobby] #stick,[data-s=lobby] #act,[data-s=stick] #stick,[data-s=hold] #big,[data-s=tap] #big,[data-s=throw] #pad,[data-s=result] #card,[data-s=hold] #prog,[data-s=done] #prog{display:block}
+[data-s=lobby] .arrow,[data-s=lobby] #stick,[data-s=lobby] #act,[data-s=stick] #stick,[data-s=hold] #big,[data-s=tap] #big,[data-s=throw] #pad,[data-s=aim] #aim,[data-s=result] #card,[data-s=hold] #prog,[data-s=done] #prog{display:block}
 [data-s=result] #card{display:grid}[data-s=lobby] #hats{display:flex}[data-s=stick]:not(.solo) #act{display:block}
-[data-s=hold] #emo button,[data-s=tap] #emo button,[data-s=throw] #emo button,[data-s=stick] #emo button:not(:first-child),[data-s=ready] #emo button:not(:first-child){display:none}
+[data-s=hold] #emo button,[data-s=tap] #emo button,[data-s=throw] #emo button,[data-s=aim] #emo button,[data-s=stick] #emo button:not(:first-child),[data-s=ready] #emo button:not(:first-child){display:none}
 [data-s=ready]{grid-template-rows:auto 1fr 0 auto!important}[data-s=wait],[data-s=done]{grid-template-rows:auto 1fr 0 auto!important}
 [data-s=throw]{grid-template-rows:auto minmax(0,.62fr) minmax(0,1.5fr) auto!important}
+#game[data-s=aim]{grid-template-rows:auto auto minmax(0,1fr) auto}
+@media (max-aspect-ratio:1/1){[data-s=aim] #me{display:none}[data-s=aim] #top{padding-top:22px}}
 @media (min-aspect-ratio:1/1){
+ #game[data-s=aim]{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);grid-template-rows:auto minmax(0,1fr) auto}#aim{height:min(100%,58vw)}
  #game[data-s=hold],#game[data-s=tap]{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto minmax(0,1fr) auto}
  #game[data-s=lobby],#game[data-s=stick]{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
  #bar,#emo{grid-column:1/-1!important}
@@ -72,7 +76,7 @@ input{font:inherit;font-size:28px;text-align:center;padding:12px;border:4px soli
 <main id="game" data-s="wait" hidden>
 <div id="bar"><span id="who"></span><span id="net"></span><span id="num"></span></div>
 <section id="top"><canvas id="me" width="480" height="480"></canvas><button class="arrow" id="prev" aria-label="이전 동물">&lt;</button><button class="arrow" id="next" aria-label="다음 동물">&gt;</button><div id="hats"></div><div id="msg"></div><div id="sub"></div><div id="prog"><i></i></div></section>
-<section id="ctl"><div id="stick" aria-label="조이스틱"><i></i></div><button id="act"></button><button id="big"></button><div id="pad"><p>위로 휙!</p><div id="bag"></div></div><div id="card"><div id="rk"></div><div id="aw"></div><div id="rec"></div></div></section>
+<section id="ctl"><div id="stick" aria-label="조이스틱"><i></i></div><button id="act"></button><button id="big"></button><div id="pad"><p>위로 휙!</p><div id="bag"></div></div><canvas id="aim" width="720" height="720" aria-label="위치와 방향 정하기"></canvas><div id="card"><div id="rk"></div><div id="aw"></div><div id="rec"></div></div></section>
 <nav id="emo"></nav></main>
 <script src="three.js"></script><script src="chars.js"></script>
 <script>
@@ -147,11 +151,12 @@ $('prev').onclick = () => { me.kind = (me.kind + KINDS.length - 1) % KINDS.lengt
 
 /* ---------- 화면 ---------- */
 function show() {
-  const g = $('game'), s = mine.done && all.scr === 'hold' ? 'done' : all.scr || 'wait'; g.dataset.s = s; document.body.dataset.team = mine.team ?? '';
+  const g = $('game'), s = mine.done && all.scr === 'hold' ? 'done' : all.scr === 'aim' && mine.out ? 'wait' : all.scr || 'wait'; g.dataset.s = s; document.body.dataset.team = mine.team ?? '';
   g.classList.toggle('solo', s === 'stick' && !all.act); g.classList.toggle('hot', !!all.hot);
   $('who').textContent = (mine.team !== undefined ? TN[mine.team] + ' ' : '') + me.name; $('num').textContent = mine.num !== undefined ? mine.num + mine.unit : '';
   $('msg').textContent = s === 'ready' ? all.name : mine.msg && s !== 'result' ? mine.msg : all.msg || '전자칠판을 봐 주세요'; $('sub').textContent = s === 'ready' ? all.msg : mine.sub || all.sub || '';
   if (s === 'result') { $('msg').textContent = mine.win === 1 ? '우리 팀 승리!' : mine.win === -1 ? '무승부!' : '멋진 승부였어요!'; $('sub').textContent = ''; $('rk').textContent = !mine.rank ? '참가' : mine.rank <= Math.max(3, mine.of / 2) ? mine.rank + '등' : '참 잘했어요'; $('aw').textContent = mine.msg || ''; $('rec').textContent = mine.rec ? `기록: ${mine.rec}` : ''; }
+  aimSync(s); if (s === 'aim' && all.lock) $('sub').textContent = '전자칠판을 보세요!';
   $('act').textContent = s === 'lobby' ? '점프!' : all.act || ''; $('big').textContent = s === 'tap' ? '당겨!' : '꾹 눌러 걷기'; if (mine.bar !== undefined) $('prog').firstChild.style.width = mine.bar * 100 + '%';
 }
 
@@ -179,11 +184,35 @@ function toss(e) {
   const a = Math.atan2(dx, dy); inp.jx = Math.round(Math.max(-1, Math.min(1, a / .7)) * 100); inp.taps++; ready = Date.now() + 400; send(true); buzz(18); if (rig) rig.tap = 1;
   const b = document.createElement('div'); b.className = 'bag'; pad.append(b); requestAnimationFrame(() => requestAnimationFrame(() => { b.style.transform = `translate(${Math.sin(a) * pad.clientHeight * 1.1}px,${-Math.cos(a) * pad.clientHeight * 1.1}px) rotate(${a * 500}deg) scale(.45)`; b.style.opacity = .2; })); setTimeout(() => b.remove(), 440); bag.classList.add('wait'); setTimeout(() => bag.classList.remove('wait'), 380);
 }
+// 숨기와 조준: 내 위치와 방향은 내 화면에만 보인다. 캐릭터를 끌면 이동, 다른 곳을 누르면 그쪽으로 조준
+const am = $('aim'), ax = am.getContext('2d'); let aimKey = '', holdOn = null, aimDraw = 0;
+function aimSync(s) {
+  if (s !== 'aim') { if (all.scr !== 'aim') { aimKey = ''; inp.pick = 0; } holdOn = null; return; }
+  const k = mine.sp ? all.no + ':' + mine.sp[3] : ''; if (k && k !== aimKey) { aimKey = k; [inp.jx, inp.jy] = mine.sp; inp.pick = mine.sp[3] * 1000 + mine.sp[2]; send(); }
+  if (all.lock) holdOn = null; keepIn(); if (!aimDraw) aimDraw = requestAnimationFrame(aimPaint);
+}
+function keepIn() { const m = (all.r || 1) * 100 - 6, d = Math.hypot(inp.jx, inp.jy); if (d > m) { inp.jx = Math.trunc(inp.jx * m / d); inp.jy = Math.trunc(inp.jy * m / d); } }
+const AS = 3.35, spot = e => { const r = am.getBoundingClientRect(); return [((e.clientX - r.left) / r.width * 720 - 360) / AS, ((e.clientY - r.top) / r.height * 720 - 360) / AS]; };
+am.addEventListener('pointerdown', e => { e.preventDefault(); if (all.lock || holdOn) return; const [x, y] = spot(e); holdOn = { id: e.pointerId, move: Math.hypot(x - inp.jx, y - inp.jy) < 17 }; try { am.setPointerCapture(e.pointerId); } catch {} if (!holdOn.move) aimTo(x, y); buzz(12); });
+am.addEventListener('pointermove', e => { if (!holdOn || e.pointerId !== holdOn.id || all.lock) return; const [x, y] = spot(e); if (holdOn.move) { inp.jx = Math.round(x); inp.jy = Math.round(y); keepIn(); send(); } else aimTo(x, y); });
+for (const n of ['pointerup', 'pointercancel']) am.addEventListener(n, e => { if (holdOn && e.pointerId === holdOn.id) { holdOn = null; send(true); } });
+function aimTo(x, y) { const dx = x - inp.jx, dy = y - inp.jy; if (Math.hypot(dx, dy) < 5) return; inp.pick = Math.floor(inp.pick / 1000) * 1000 + (Math.round(Math.atan2(dx, dy) * 57.2958) + 360) % 360; send(); }
+function aimPaint(t) {
+  aimDraw = 0; if ($('game').dataset.s !== 'aim' || !me) return; aimDraw = requestAnimationFrame(aimPaint);
+  const q = ax, R = (all.r || 1) * 100, a = inp.pick % 1000 / 57.2958, sx = Math.sin(a), sy = Math.cos(a), x = inp.jx, y = inp.jy, L = (all.len || 1) * 100, col = TC[mine.team] || '#f2453d', dot = (cx, cy, r, f) => { q.fillStyle = f; q.beginPath(); q.arc(cx, cy, r, 0, 7); q.fill(); };
+  q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, 720, 720); q.setTransform(AS, 0, 0, AS, 360, 360); q.lineCap = 'round'; q.lineJoin = 'round'; dot(0, 0, R + 3, '#14233f'); dot(0, 0, R, '#fff3d6'); dot(0, 0, R * .72, '#ffd76e'); dot(0, 0, R * .44, '#fff3d6'); dot(0, 0, R * .17, '#ff7a5c');
+  q.save(); q.beginPath(); q.arc(0, 0, R + 1, 0, 7); q.clip(); q.globalAlpha = .5; q.strokeStyle = col; q.lineWidth = 16.8; q.beginPath(); q.moveTo(x, y); q.lineTo(x + sx * L, y + sy * L); q.stroke(); q.restore(); q.strokeStyle = '#fff'; q.lineWidth = 2.5; q.beginPath(); q.arc(x + sx * L, y + sy * L, 7, 0, 7); q.stroke();
+  q.strokeStyle = '#14233f'; q.lineWidth = 5; q.beginPath(); for (let i = 0; i <= 8; i++) { const d = 9 + i * 2.2, s = (i % 2 ? 1 : -1) * 3; q.lineTo(x + sx * d + sy * s, y + sy * d - sx * s); } q.stroke();
+  const gx = x + sx * 32, gy = y + sy * 32; dot(gx, gy, 10, '#14233f'); dot(gx, gy, 8, '#e8312a'); dot(gx - 2.4, gy - 2.8, 2.2, '#ff9a8f');
+  if (!all.lock && !holdOn) { q.strokeStyle = '#14233f88'; q.lineWidth = 1.4; q.setLineDash([4, 5]); q.beginPath(); q.arc(x, y, 16 + Math.sin(t / 200) * 1.5, 0, 7); q.stroke(); q.setLineDash([]); }
+  dot(x, y, 12.5, '#14233f'); dot(x, y, 10.5, col); q.fillStyle = '#fff'; q.font = '11px Title,sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('나', x, y + .6);
+  if (all.lock) { q.fillStyle = '#14233f66'; q.beginPath(); q.arc(0, 0, R + 3, 0, 7); q.fill(); }
+}
 let emoAt = 0;
 $('emo').innerHTML = EMOTES.map(t => `<button type="button">${t}</button>`).join(''); [...$('emo').children].forEach((b, i) => b.addEventListener('pointerdown', e => { e.preventDefault(); if (Date.now() - emoAt < 900 || !me) return; emoAt = Date.now(); inp.emo = i; inp.en++; jump(); buzz(20); send(true); }));
 addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && me) { const s = $('game').dataset.s; if (s === 'tap' || s === 'hold') down(e); } });
 addEventListener('keyup', e => { if (e.code === 'Space') up(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { up(); joy.reset(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { up(); if (all.scr !== 'aim') joy.reset(); } });
 document.addEventListener('contextmenu', e => e.preventDefault());
 
 const m = location.hash.match(/\d{4}/); if (m) $('code').value = m[0];

@@ -76,7 +76,7 @@ async function connect() {
 // 서버 없이 열면 로봇들과 해 보는 미리 보기
 function startDemo() {
   demo = true; $('codeT').textContent = '미리 보기'; $('code').textContent = '체험';
-  $('qr').innerHTML = '<canvas id="dq" width="300" height="300"></canvas>'; $('dq').getContext('2d').drawImage($('p-light'), 100, 0, 340, 340, 0, 0, 300, 300);
+  $('qr').innerHTML = '<canvas id="dq" width="300" height="300"></canvas>'; $('dq').getContext('2d').drawImage($('p-light'), 62, 0, 336, 336, 0, 0, 300, 300);
   $('url').textContent = '로봇 선수들과 먼저 해 보세요';
   bots(23); addP({ id: 'me', name: '나', kind: 1, color: 1, hat: 1, on: true });
   say('게임을 골라 보세요. 방향키와 스페이스바가 학생 기기 역할을 합니다.');

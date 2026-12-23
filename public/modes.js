@@ -229,4 +229,64 @@ const Gourd = {
   open(w, last) { this.st = 'open'; this.won = w; this.end = this.t + 6; this.hp[w] = 0; slowmo(1.3); shake = .9; Sfx.boom(); setTimeout(() => { Sfx.fanfare(); Sfx.cheer(.3, 3); }, 500); View.burst(w); say(`${TN[w]} 박이 터졌습니다!${last ? ` 마지막 한 방은 ${last.name} 선수!` : ''}`); list().forEach(p => p.me = p.team === w ? { msg: '우리 박이 터졌다!', happy: 1, buzz: 9 } : { msg: '아깝다! 잘 던졌어요', sad: 1 }); },
   done() { const l = list().sort((a, b) => b.hits - a.hits), rate = p => p.tries > 5 ? p.hits / p.tries : 0, aim = [...l].sort((a, b) => rate(b) - rate(a)), mid = [...l].sort((a, b) => b.tries - a.tries)[l.length >> 1].tries; finish({ rank: l, label: p => `${p.hits}번 명중`, title: `${TN[this.won]} 승리!`, tw: this.won, award: p => l[0] === p ? '강속구 투수상' : p === aim[0] ? '백발백중상' : aim.indexOf(p) < l.length / 3 ? '명사수상' : p.tries > mid ? '콩주머니 폭풍상' : '정성 가득상' }); },
 };
-const MODES = { light: Light, tug: Tug, bomb: Bomb, paint: Paint, ice: Ice, gourd: Gourd };
+/* ---------- 7. 안개 속 글러브 ---------- */
+// 학생은 자기 기기에서만 보이는 위치와 방향을 정한다. jx, jy는 위치(-100~100이 -PE~PE), pick은 판 번호*1000 + 각도
+const PE = 7.4, PW = .5;                 // 학생 지도의 반지름, 글러브가 맞는 폭
+const Punch = {
+  id: 'punch', name: '안개 속 글러브', games: 3, how: '안개 속에 몰래 숨고 글러브를 쏠 방향을 정해요! 맞으면 그 판은 탈락!',
+  init() { this.g = 0; list().forEach(p => { p.pts = p.ko = p.wins = p.long = 0; }); this.fresh(); },
+  // 새 판: 모두 다시 참가
+  fresh() { this.g++; this.v = 0; this.last = []; const l = list().sort(() => Math.random() - .5); this.R0 = clamp(3.6 + Math.sqrt(l.length) * .62, 4.4, 7); this.R = this.R0; l.forEach((p, i) => this.spawn(p, i, l.length)); this.hide(); },
+  spawn(p, i, n) { const a = i * 2.4, r = Math.sqrt((i + .5) / n) * this.R * .86; place(p, Math.sin(a) * r, Math.cos(a) * r); p.tx = p.x3; p.tz = p.z3; p.aim = a + Math.PI; p.dead = false; p.fly = null; p.gen = this.g; p.dir = 0; p.sp = [Math.round(p.x3 / PE * 100), Math.round(p.z3 / PE * 100), Math.round(((p.aim * 57.3) % 360 + 360) % 360), this.g]; p.me = { msg: '숨을 곳과 쏠 방향을 정해요!' }; },
+  add(p) { p.pts = p.ko = p.wins = p.long = 0; this.spawn(p, Math.floor(rnd(0, 20)), 20); if (this.v > 1 || this.st !== 'hide') { p.dead = true; p.seat = list().filter(q => q.dead).length; p.me = { msg: '다음 판부터 함께해요!' }; } },
+  alive: () => list().filter(p => !p.dead),
+  hide() {
+    this.v++; this.st = 'hide'; this.t = this.T = [0, 9, 6.5, 6, 5.5, 5][this.v]; this.R = this.R0 * (1 - .13 * (this.v - 1)); this.L = Math.min(this.R * 3.2 / Math.sqrt(this.alive().length), this.R * 1.3);   // 많이 남아 있을수록 짧게 나가서 한꺼번에 다 떨어지지 않음
+    this.tk = 9;
+    for (const p of this.alive()) { p.me = { msg: this.v > 1 ? '다시 숨어요!' : '숨을 곳과 쏠 방향을 정해요!' }; p.think = rnd(.5, 4); }
+    say(this.v === 1 ? `${this.g}번째 판! 안개 속으로 숨으세요!` : `원판이 작아졌습니다! ${this.alive().length}명이 다시 숨습니다!`);
+  },
+  all() { const h = this.st === 'hide'; return { scr: 'aim', lock: h ? 0 : 1, r: +(this.R / PE).toFixed(3), len: +(this.L / PE).toFixed(3), msg: '다음 판에 다시 만나요!', sub: h ? `${Math.ceil(this.t)}초 남음. 나를 끌면 이동, 다른 곳을 누르면 조준!` : '전자칠판을 보세요!', hot: h && this.t < 3 }; },
+  live: p => ({ num: p.pts, unit: '점', sp: p.sp, out: p.dead ? 1 : 0 }),
+  inside(p) { const m = this.R - .45, d = Math.hypot(p.tx, p.tz); if (d > m) { p.tx *= m / d; p.tz *= m / d; } },
+  steer(p, dt) {
+    if (p.bot) { if ((p.think -= dt) < 0) { p.think = rnd(2, 5); const a = rnd(0, 6.28), r = Math.sqrt(Math.random()) * this.R; p.tx = Math.sin(a) * r; p.tz = Math.cos(a) * r; const q = pickOne(this.alive().filter(q => q !== p)); if (q) p.aim = Math.atan2(q.x3 - p.tx, q.z3 - p.tz) + rnd(-.5, .5); } }
+    else if (p.id === 'me') { p.tx += p.jx / 100 * 5 * dt; p.tz += p.jy / 100 * 5 * dt; if (p.hold) p.aim += dt * 2.6; }
+    else if (Math.floor(p.pick / 1000) === p.gen) { p.tx = p.jx / 100 * PE; p.tz = p.jy / 100 * PE; p.aim = p.pick % 1000 / 57.2958; }
+    this.inside(p);
+  },
+  update(dt) {
+    this.t -= dt; const l = list(), al = this.alive();
+    for (const p of l) if (p.fly) { p.fly.t += dt; if (!p.fly.wet && p.fly.t > .95) { p.fly.wet = 1; View.dive(p); Sfx.splash(); } if (p.fly.t > 1.7) p.fly = null; }
+    if (this.st === 'hide') {
+      for (const p of al) { this.steer(p, dt); if (this.T - this.t > .7) { const k = 1 - Math.exp(-dt * 7); p.x3 += (p.tx - p.x3) * k; p.z3 += (p.tz - p.z3) * k; } }
+      const k = Math.ceil(this.t); if (k !== this.tk && k < 4 && k > 0) { this.tk = k; Sfx.tick(1); }
+      if (this.t <= 0) { this.st = 'show'; this.t = 2.3; this.tk = 9; bgm && (bgm.gain.value = .15); Sfx.swish(); say('안개가 걷힙니다!'); al.forEach(p => p.me = { msg: '발사 준비!', buzz: `s${this.g}${this.v}` }); }
+    } else if (this.st === 'show') {
+      if (this.t > 1.9) { al.forEach(p => { this.steer(p, 0); p.x3 = p.tx; p.z3 = p.tz; }); for (let i = 0; i < 6; i++) { apart(al, 1); al.forEach(p => { p.tx = p.x3; p.tz = p.z3; this.inside(p); p.x3 = p.tx; p.z3 = p.tz; }); } }   // 막 도착한 입력까지 받아 줌
+      al.forEach(p => turnTo(p, p.aim, dt)); const k = Math.ceil(this.t / .6); if (k !== this.tk && k < 4 && k > 0) { this.tk = k; tone(400 + (3 - k) * 160, .14, 'square', .1); }
+      if (this.t <= 0) this.fire(al);
+    } else if (this.st === 'fire') {
+      this.ft += dt; let now = 0; for (const h of this.hits) if (!h.done && this.ft >= h.at) { h.done = 1; now++; this.knock(h); } if (now) { Sfx.hit(); shake = Math.max(shake, .25); }
+      if (this.t <= 0) this.judge();
+    } else if (this.t <= 0) { if (this.g >= this.games) return this.done(); this.fresh(); }
+  },
+  // 쏜 순간의 위치로 한꺼번에 판정. 경로에 있으면 모두 맞음
+  fire(al) {
+    this.st = 'fire'; this.t = 2.4; this.ft = 0; this.hits = []; this.n0 = al.length; slowmo(.9); shake = .3; tone(150, .5, 'sine', .4, 620); noise(.25, .3, 1800, 'bandpass'); tone(420, .3, 'square', .07, 900);
+    for (const q of al) { let near = null; for (const p of al) { if (p === q || !p.on) continue; const dx = q.x3 - p.x3, dz = q.z3 - p.z3, sx = Math.sin(p.aim), sz = Math.cos(p.aim), f = dx * sx + dz * sz; if (f <= 0 || f > this.L + .35 || Math.abs(dx * sz - dz * sx) > PW) continue; p.ko++; p.pts++; p.got = (p.got || 0) + 1; if (!near || f < near.f) near = { q, p, f, sx, sz, at: f / this.L * .3 }; } if (near) this.hits.push(near); }
+  },
+  knock({ q, p, sx, sz }) { q.dead = true; q.seat = list().filter(x => x.dead).length; q.fly = { x: q.x3, z: q.z3, sx, sz, t: 0 }; q.me = { msg: `${iga(p.name)} 쏜 글러브에 맞았다!`, sad: 1, buzz: `h${this.g}` }; View.smack(q); feed(`${p.name} > ${q.name} 펑!`, TC[p.team]); },
+  judge() {
+    const al = this.alive(), n = this.hits.length, best = list().filter(p => p.got).sort((a, b) => b.got - a.got)[0]; al.forEach(p => { p.pts++; p.long++; p.me = { msg: p.got ? `${p.got}명 명중! 살았다!` : '살았다!', happy: 1 }; });
+    const g = best ? best.got : 0; list().forEach(p => p.got = 0);
+    if (al.length <= 1 || this.v >= 5) {
+      this.st = 'end'; this.t = 4; this.last = al; al.forEach(p => { p.pts += 5; p.wins++; p.me = { msg: '끝까지 살아남았다!', happy: 1, buzz: `w${this.g}` }; });
+      if (al.length) { Sfx.fanfare(); Sfx.cheer(.25, 2.5); View.confetti(); say(al.length === 1 ? `마지막 생존자는 ${al[0].name}!` : `${al.length}명이 끝까지 살아남았습니다!`); } else { Sfx.crash(); say('전원 탈락! 아무도 남지 않았습니다!'); }
+      return;
+    }
+    say(!n ? '아무도 맞지 않았습니다! 원판이 더 작아집니다!' : g > 1 ? `${best.name}, 한 번에 ${g}명 명중! ${al.length}명 남았습니다!` : `${n}명 탈락! ${al.length}명 남았습니다!`); if (n > 2) Sfx.cheer(.12, 1.2); bgm && (bgm.gain.value = .5); this.hide();
+  },
+  done() { bgm && (bgm.gain.value = .5); const l = list().sort((a, b) => b.pts - a.pts || b.wins - a.wins || b.ko - a.ko), ko = [...l].sort((a, b) => b.ko - a.ko)[0], nin = [...l].sort((a, b) => b.long - a.long).slice(0, Math.ceil(l.length / 3)); finish({ rank: l, label: p => `${p.pts}점, ${p.ko}명 명중`, tw: better(p => p.pts), award: p => l[0] === p ? '글러브 챔피언상' : p === ko && p.ko ? '한 방 장인상' : p.wins ? '최후의 생존상' : nin.includes(p) ? '안개 닌자상' : p.ko > 2 ? '원투 펀치상' : '용감한 도전상' }); },
+};
+const MODES = { light: Light, tug: Tug, bomb: Bomb, paint: Paint, ice: Ice, gourd: Gourd, punch: Punch };

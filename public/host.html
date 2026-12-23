@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>우리 반 운동회</title>
-<meta name="claude:search" content="A classroom party game for one big screen, with students playing on their own devices. Six field-day games: red light green light, tug of war, bomb dodge, paint battle, ice bumper and gourd breaking. A 3D toy-like school sports day with animal athletes, a moving broadcast camera, close-ups and live commentary captions, in Korean.">
+<meta name="claude:search" content="A classroom party game for one big screen, with students playing on their own devices. Seven field-day games: red light green light, tug of war, bomb dodge, paint battle, ice bumper, gourd breaking and glove battle in the fog. A 3D toy-like school sports day with animal athletes, a moving broadcast camera, close-ups and live commentary captions, in Korean.">
 <link rel="stylesheet" href="fonts.css">
 <style>
 /* 16:9 무대. 글자 크기는 무대 너비에 비례(em) */
@@ -24,13 +24,13 @@ h1{font:400 4.7em/1 Title,"Malgun Gothic",sans-serif;margin:0;color:#fff;-webkit
 .t{font-size:1.6em;line-height:1.25}#code{font:400 4.2em/1 Title,sans-serif;color:#ffcf2e}#cnt{color:#fff;align-self:end;text-align:right}
 #url{grid-column:1/-1;font-size:1.5em;text-align:center;overflow-wrap:anywhere;line-height:1.2;background:#ffffff1c;border-radius:.4em;padding:.35em}
 #ip{font-size:1.2em;padding:.2em;border-radius:.4em;background:#fff;color:#14233f;grid-column:1/-1}
-#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1em}
+#cards{display:grid;grid-template-columns:repeat(4,1fr);gap:1em}#cards .wide{grid-column:span 2}
 #cards button{position:relative;border-radius:1.2em;overflow:hidden;background:#14233f;text-align:left;height:12.5em;padding:0;border:.35em solid #fff;box-shadow:0 .45em 0 #14233f66;transition:transform .15s}
 #cards button:hover{transform:translateY(-.4em) scale(1.02);z-index:1}#cards button:active{transform:translateY(.3em)}
 #cards canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%;display:block}
 #cards b,#cards span{position:absolute;left:0;right:0}
-#cards b{font:400 2.3em/1 Title,"Malgun Gothic",sans-serif;top:.35em;left:.45em;color:#fff;-webkit-text-stroke:.24em #14233f;paint-order:stroke fill;white-space:nowrap}
-#cards span{bottom:0;font-size:1.35em;line-height:1.2;padding:.4em .7em;background:#14233fe0;color:#fff;word-break:keep-all}
+#cards b{font:400 2em/1.05 Title,"Malgun Gothic",sans-serif;top:.35em;left:.45em;color:#fff;-webkit-text-stroke:.24em #14233f;paint-order:stroke fill;word-break:keep-all}
+#cards span{bottom:0;font-size:1.3em;line-height:1.2;padding:.4em .7em;background:#14233fe0;color:#fff;word-break:keep-all}
 #tools{position:absolute;right:1.6em;top:1.5em;display:flex;gap:.5em;z-index:3}
 #tools button,#res button,#ask button{font-size:1.3em;background:#14233f;color:#fff;border-radius:.5em;padding:.5em .8em}
 #res{position:absolute;right:3em;bottom:8.2em;display:flex;gap:1em}#res button{font-size:2em}#res #again{background:#ef4a3a}
@@ -47,12 +47,13 @@ h1{font:400 4.7em/1 Title,"Malgun Gothic",sans-serif;margin:0;color:#fff;-webkit
 <section id="lobby"><div id="top"><h1>우리 반 운동회</h1><div id="score"><div><span>홍팀</span><b id="w0">0</b><span>승</span><small id="n0">0명</small></div><div><small id="n1">0명</small><span>청팀</span><b id="w1">0</b><span>승</span></div></div></div><div id="row">
 <div id="enter"><div id="qr"></div><div><div class="t" id="codeT">방 번호</div><div id="code">----</div></div><div class="t" id="cnt">0명 입장</div><div id="url">연결 중</div><select id="ip" hidden aria-label="학생 접속 주소"></select></div>
 <div id="cards">
-<button data-g="light"><canvas id="p-light" width="640" height="336"></canvas><b>무궁화 꽃이 피었습니다</b><span>꾹 눌러 걷고, 술래가 보면 멈추기</span></button>
-<button data-g="tug"><canvas id="p-tug" width="640" height="336"></canvas><b>우리 반 줄다리기</b><span>버튼을 연타해서 줄 당기기</span></button>
-<button data-g="bomb"><canvas id="p-bomb" width="640" height="336"></canvas><b>폭탄 피하기</b><span>폭탄이 떨어질 칸에서 도망치기</span></button>
-<button data-g="paint"><canvas id="p-paint" width="640" height="336"></canvas><b>색칠 땅따먹기</b><span>뛰어다니며 우리 팀 색으로 칠하기</span></button>
-<button data-g="ice"><canvas id="p-ice" width="640" height="336"></canvas><b>얼음판 밀치기</b><span>돌진해서 상대 팀을 바다에 풍덩</span></button>
-<button data-g="gourd"><canvas id="p-gourd" width="640" height="336"></canvas><b>박 터뜨리기</b><span>콩주머니를 던져 박 터뜨리기</span></button>
+<button data-g="light"><canvas id="p-light" width="460" height="336"></canvas><b>무궁화 꽃이 피었습니다</b><span>꾹 눌러 걷고, 술래가 보면 멈추기</span></button>
+<button data-g="tug"><canvas id="p-tug" width="460" height="336"></canvas><b>우리 반 줄다리기</b><span>버튼을 연타해서 줄 당기기</span></button>
+<button data-g="bomb"><canvas id="p-bomb" width="460" height="336"></canvas><b>폭탄 피하기</b><span>폭탄이 떨어질 칸에서 도망치기</span></button>
+<button data-g="paint"><canvas id="p-paint" width="460" height="336"></canvas><b>색칠 땅따먹기</b><span>뛰어다니며 우리 팀 색으로 칠하기</span></button>
+<button data-g="ice"><canvas id="p-ice" width="460" height="336"></canvas><b>얼음판 밀치기</b><span>돌진해서 상대 팀을 바다에 풍덩</span></button>
+<button data-g="gourd"><canvas id="p-gourd" width="460" height="336"></canvas><b>박 터뜨리기</b><span>콩주머니를 던져 박 터뜨리기</span></button>
+<button data-g="punch" class="wide"><canvas id="p-punch" width="960" height="336"></canvas><b>안개 속 글러브</b><span>몰래 숨었다가 글러브를 한꺼번에 발사! 끝까지 살아남기</span></button>
 </div></div></section>
 <div id="res" hidden><button id="again">한 번 더</button><button id="home">다른 게임</button></div>
 <div id="cap"><b><span>중계석</span></b><p><span id="say">선수들이 입장하고 있습니다!</span></p></div>
